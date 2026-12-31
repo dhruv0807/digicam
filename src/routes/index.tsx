@@ -1,8 +1,11 @@
+import { useExposure } from "@/components/exposure";
+import { PlaybackControls } from "@/components/three/Playback";
+import { hardware } from "@/data/hardware";
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { CameraStage, type StageBody } from "@/components/three/CameraStage";
+import type { StageBody } from "@/components/three/CameraStage";
 import { CameraSpecs } from "@/components/CameraSpecs";
 import { Navbar } from "@/components/Navbar";
 import { Particles } from "@/components/Particles";
@@ -10,25 +13,13 @@ import { PhotoGallery } from "@/components/PhotoGallery";
 import { useShutterSound } from "@/components/useShutterSound";
 import { CAMERAS, COLOR_VARIANTS } from "@/data/cameras";
 
+import { lazy, Suspense } from "react";
+const CameraStage = lazy(async () => ({
+  default: (await import("@/components/three/CameraStage")).CameraStage,
+}));
+
 export const Route = createFileRoute("/")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "DIGICAM — The Golden Age of Digital Cameras" },
-      {
-        name: "description",
-        content:
-          "A cinematic 3D exhibition of 2000s compact digital cameras — Cyber-shot, Coolpix, FinePix, PowerShot and the photos they made.",
-      },
-      { property: "og:title", content: "DIGICAM — The Golden Age of Digital Cameras" },
-      {
-        property: "og:description",
-        content: "Scroll through an interactive museum of 2000s compact digital cameras, rendered in real-time 3D.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
   component: DigicamPage,
 });
 
@@ -76,17 +67,24 @@ function DigicamPage() {
     const map: Record<string, WorldView> = {
       hero: {
         id: "hero",
-        bg: "radial-gradient(circle at 50% 42%, #f7f7f5 0%, #d6d8d6 42%, #1b1d1f 100%)",
+        bg: "radial-gradient(ellipse at 74% 26%,#fffdf2 0%,#aeeaff 27%,#51bdf4 65%,#358fe1 100%)",
         tone: "dark",
-        body: HERO_BODY,
+        body: { ...HERO_BODY, brand: "ClearCam", color: "pearl" },
       },
     };
     for (const c of CAMERAS) {
       map[c.id] = {
         id: c.id,
-        bg: c.bg,
+        bg: c.tone === "dark" ? c.bg.replace(/#[a-f0-9]{6} 100%/i, "#dedee1 100%") : c.bg,
         tone: c.tone,
         body: {
+          brand: c.brand,
+          variant: ["Casio", "Olympus"].includes(c.brand)
+            ? 2
+            : ["Samsung", "Panasonic"].includes(c.brand)
+              ? 1
+              : 0,
+          zoom: c.specs[2]!.value.split(" ")[0]!,
           color: c.body.color,
           trim: c.body.trim,
           metalness: c.body.metalness,
@@ -102,11 +100,18 @@ function DigicamPage() {
       id: "flash-era",
       bg: "radial-gradient(circle at 50% 45%, #1b1b1e 0%, #0b0b0d 55%, #000000 100%)",
       tone: "light",
-      body: { ...HERO_BODY, color: "#2a2d31", trim: "#9aa1a8", accent: "#ffd76a", lcdScene: "party", lcdTint: "#ffe6a8" },
+      body: {
+        ...HERO_BODY,
+        color: "#2a2d31",
+        trim: "#9aa1a8",
+        accent: "#ffd76a",
+        lcdScene: "party",
+        lcdTint: "#ffe6a8",
+      },
     };
     map["pocket"] = {
       id: "pocket",
-      bg: "radial-gradient(circle at 50% 45%, #eef1f4 0%, #b8c0c7 45%, #2a2f34 100%)",
+      bg: "radial-gradient(circle at 50% 45%, #eef1f4 0%, #b8c0c7 45%, #c5ced4 100%)",
       tone: "dark",
       cluster: true,
       body: HERO_BODY,
@@ -121,7 +126,7 @@ function DigicamPage() {
     const v = COLOR_VARIANTS[variantIndex]!;
     map["colors"] = {
       id: "colors",
-      bg: `radial-gradient(circle at 50% 45%, #ffffff 0%, ${v.color} 45%, ${v.accent} 100%)`,
+      bg: `radial-gradient(ellipse at 50% 47%, #fff 0%, color-mix(in srgb, ${v.color} 44%, white) 55%, #ebeaeb)`,
       tone: "dark",
       body: {
         color: v.color,
@@ -136,7 +141,7 @@ function DigicamPage() {
     };
     map["final"] = {
       id: "final",
-      bg: "radial-gradient(circle at 50% 45%, #f4f2ee 0%, #c3c0b8 45%, #201f1c 100%)",
+      bg: "radial-gradient(circle at 50% 45%, #f4f2ee 0%, #c3c0b8 45%, #d7cfc7 100%)",
       tone: "dark",
       cluster: true,
       body: HERO_BODY,
@@ -144,8 +149,55 @@ function DigicamPage() {
     return map;
   }, [variantIndex]);
 
+  const [baseDark, setDarkroom] = useState(false);
+  useExposure();
+  const darkroom = baseDark;
   const world = worlds[activeId] ?? worlds["hero"]!;
 
+  const [choices, choose] = useState<Record<string, number>>({});
+  const [view, setView] = useState({ id: "", rear: false, pose: 0 });
+  const finish = COLOR_VARIANTS[choices[activeId] ?? -1];
+  function controls(id: string) {
+    const selected = choices[id] ?? -1;
+    const rear = (view.id === "hero") === (id === "hero") && view.rear;
+    return (
+      <div className="finishes" data-no-drag>
+        <div className="swatches" role="group" aria-label="Camera finish">
+          {[
+            {
+              name: id === "hero" ? "Pearl" : "Original",
+              color: "linear-gradient(120deg,#bbf4ff,#fff,#ffb7ba,#aa82ef)",
+            },
+            ...COLOR_VARIANTS,
+          ].map((v, i) => (
+            <button
+              key={v.name}
+              type="button"
+              aria-pressed={selected === i - 1}
+              title={v.name}
+              aria-label={v.name}
+              onClick={() => choose((prev) => ({ ...prev, [id]: i - 1 }))}
+            >
+              <i style={{ background: v.color }} />
+            </button>
+          ))}
+        </div>
+        <div className="inspect">
+          {rear && activeId === id ? (
+            <PlaybackControls />
+          ) : (
+            <span>
+              {COLOR_VARIANTS[selected]?.name ?? (id === "hero" ? "Pearl" : "Original")} · Drag to
+              rotate
+            </span>
+          )}
+          <button onClick={() => setView({ id, rear: !rear, pose: view.pose + 1 })}>
+            {rear ? "View front" : "View back"} ↻
+          </button>
+        </div>
+      </div>
+    );
+  }
   const clusterBodies = useMemo<StageBody[]>(
     () =>
       COLOR_VARIANTS.slice(0, 6).map((v, i) => ({
@@ -166,18 +218,24 @@ function DigicamPage() {
     const root = scrollerRef.current;
     if (!root) return;
     const sections = Array.from(root.querySelectorAll<HTMLElement>("section[id]"));
-    const obs = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible) setActiveId(visible.target.id);
-      },
-      { root, threshold: [0.35, 0.6] },
-    );
-    sections.forEach((s) => obs.observe(s));
-    return () => obs.disconnect();
+    function syncCamera() {
+      const center = root!.getBoundingClientRect().top + root!.clientHeight / 2;
+      const current = sections.find((section) => {
+        const rect = section.getBoundingClientRect();
+        return rect.top <= center && rect.bottom > center;
+      });
+      if (current) setActiveId(current.id);
+    }
+    syncCamera();
+    root.addEventListener("scroll", syncCamera, { passive: true });
+    window.addEventListener("resize", syncCamera);
+    return () => {
+      root.removeEventListener("scroll", syncCamera);
+      window.removeEventListener("resize", syncCamera);
+    };
   }, []);
 
-  // Flash + shutter on world change
+  // Reserve the visible flash for the shutter control.
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) {
@@ -185,24 +243,37 @@ function DigicamPage() {
       return;
     }
     if (reduced) return;
-    setFlash(1);
     sound.shutter();
-    const t = setTimeout(() => setFlash(0), 130);
-    return () => clearTimeout(t);
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, reduced]);
 
   const jump = useCallback((id: string) => {
     const el = document.getElementById(id);
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    el?.scrollIntoView({
+      behavior:
+        !el ||
+        Math.abs(el.getBoundingClientRect().top) > innerHeight * 1.25 ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      block: "start",
+    });
   }, []);
 
   // Keyboard navigation
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       const root = scrollerRef.current;
       if (!root) return;
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "PageDown" && e.key !== "PageUp") return;
+      if (
+        e.key !== "ArrowDown" &&
+        e.key !== "ArrowUp" &&
+        e.key !== "PageDown" &&
+        e.key !== "PageUp"
+      )
+        return;
       const ids = Array.from(root.querySelectorAll<HTMLElement>("section[id]")).map((s) => s.id);
       const i = ids.indexOf(activeId);
       const next = e.key === "ArrowDown" || e.key === "PageDown" ? i + 1 : i - 1;
@@ -220,20 +291,38 @@ function DigicamPage() {
   const counterNum = cameraIndex >= 0 ? String(cameraIndex + 1).padStart(2, "0") : "—";
 
   return (
-    <div className={world.tone === "light" ? "world-light" : "world-dark"}>
+    <div
+      data-darkroom={baseDark}
+      className={darkroom || world.tone === "light" ? "world-light" : "world-dark"}
+    >
       {/* background world */}
       <div className="fixed inset-0 -z-20">
         <AnimatePresence mode="sync">
           <motion.div
-            key={world.id + world.bg}
+            key={darkroom ? "darkroom" : world.id + world.bg}
             className="absolute inset-0"
-            style={{ background: world.bg }}
+            style={{
+              background: darkroom
+                ? "radial-gradient(ellipse at 66% 49%,#482483 0%,#161a52 40%,#060722 82%)"
+                : world.bg,
+            }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.9, ease: "easeInOut" }}
+            transition={{
+              duration: reduced ? 0 : 0.5,
+              ease: "easeInOut",
+            }}
           />
         </AnimatePresence>
+        <div
+          className="fluid-sky"
+          style={{
+            background: darkroom
+              ? world.bg
+              : "radial-gradient(ellipse at 66% 49%,#482483 0%,#161a52 40%,#060722 82%)",
+          }}
+        />
       </div>
 
       {/* 3D stage */}
@@ -242,22 +331,57 @@ function DigicamPage() {
         animate={{ opacity: world.hideStage ? 0 : 1 }}
         transition={{ duration: 0.6 }}
       >
-        <CameraStage body={world.body} cluster={!!world.cluster} clusterBodies={clusterBodies} flash={flash} reduced={reduced} />
+        {activeId === "hero" && <div className="terrain" />}
+        <Suspense
+          fallback={
+            activeId === "hero" ? (
+              <div className="cover">
+                <img src="/clearcam.png" alt="ClearCam loading" />
+              </div>
+            ) : null
+          }
+        >
+          <CameraStage
+            night={darkroom}
+            hidden={!!world.hideStage}
+            body={{
+              ...world.body,
+              ...finish,
+              rear:
+                (activeId === "hero"
+                  ? view.id === "hero"
+                  : cameraIndex >= 0 && view.id !== "hero") && view.rear,
+              pose: view.pose,
+            }}
+            cluster={!!world.cluster}
+            clusterBodies={clusterBodies}
+            flash={reduced ? 0 : flash}
+            reduced={reduced}
+          />
+        </Suspense>
       </motion.div>
 
       {/* flash overlay */}
       <motion.div
         className="pointer-events-none fixed inset-0 z-40 bg-white"
-        animate={{ opacity: flash * 0.5 }}
+        animate={{ opacity: reduced ? 0 : flash * 0.14 }}
         transition={{ duration: 0.12 }}
       />
 
       <div className="grain pointer-events-none fixed inset-0 z-20" />
 
-      <Navbar onJump={jump} />
+      <Navbar
+        darkroom={baseDark}
+        toggle={() => setDarkroom((d) => !d)}
+        onJump={jump}
+        active={activeId}
+      />
 
       {/* counter */}
-      <div className="text-world pointer-events-none fixed bottom-6 left-5 z-30 font-tech text-[0.65rem] tracking-[0.3em] uppercase md:left-10">
+      <div
+        hidden={cameraIndex < 0}
+        className="text-world pointer-events-none fixed bottom-6 left-5 z-30 font-tech text-[0.65rem] tracking-[0.3em] uppercase md:left-10"
+      >
         <div>{counterLabel}</div>
         <div className="text-world-dim">
           {counterNum} / {String(CAMERAS.length).padStart(2, "0")}
@@ -267,41 +391,43 @@ function DigicamPage() {
       {/* sound toggle */}
       <button
         onClick={() => sound.setEnabled((s) => !s)}
-        className="panel-world text-world fixed right-5 bottom-6 z-30 rounded-full px-4 py-2 font-tech text-[0.6rem] tracking-[0.3em] uppercase md:right-10"
+        hidden={activeId === "hero"}
+        aria-pressed={sound.enabled}
+        className="sound-control panel-world text-world fixed right-5 bottom-6 z-30 rounded-full px-4 py-2 font-tech text-[0.6rem] tracking-[0.3em] uppercase md:right-10"
       >
         Sound {sound.enabled ? "On" : "Off"}
       </button>
 
       <main ref={scrollerRef} className="snap-page relative">
         {/* ---------- HERO ---------- */}
-        <section id="hero" className="relative flex flex-col items-center justify-between overflow-hidden px-6 py-24 text-center md:py-28">
-          <Particles tone={world.tone} />
-          <div className="relative z-10 mt-10">
-            <p className="text-world-dim font-tech text-[0.6rem] tracking-[0.42em] uppercase">
-              The golden age of digital cameras — 2000 to 2010
-            </p>
-            <h1 className="headline text-world mt-6 text-[clamp(3rem,13vw,10rem)]">
-              DIGITAL
-              <br />
-              MEMORIES.
-            </h1>
+        <section id="hero" className="cover">
+          {controls("hero")}
+          <div className="model-caption">
+            <i />
+            ClearCam <em>Concept</em>
           </div>
-          <div className="relative z-10 mb-4 max-w-md">
-            <p className="text-world-dim text-sm leading-relaxed">
-              Before the cloud. Before the iPhone. Before everything became AI.
-            </p>
-            <button
-              onClick={() => jump("sony")}
-              className="text-world mt-8 font-tech text-[0.6rem] tracking-[0.4em] uppercase"
-            >
-              Scroll to explore ↓
+          <div className="cover-type">
+            <p className="font-tech">Pocket cameras / 2000–2010</p>
+            <h1 className="headline">
+              Digital
+              <br />
+              <em>Memories</em>
+            </h1>
+            <button onClick={() => jump("sony")}>
+              Explore the collection <span aria-hidden>↓</span>
             </button>
           </div>
         </section>
 
         {/* ---------- CAMERA WORLDS ---------- */}
         {CAMERAS.map((c, i) => (
-          <section key={c.id} id={c.id} className="relative flex flex-col justify-between overflow-hidden px-6 py-24 md:px-14">
+          <section
+            key={c.id}
+            id={c.id}
+            data-rear={view.rear && view.id !== "hero"}
+            data-active={activeId === c.id}
+            className="exhibit relative flex flex-col justify-between overflow-hidden px-6 py-24 md:px-14"
+          >
             <Particles tone={c.tone} />
             <div className="pointer-events-none absolute inset-0 -z-[15] flex items-center justify-center">
               <span className="ghost-word">{c.word}</span>
@@ -310,97 +436,103 @@ function DigicamPage() {
             <div className="relative z-10 flex items-start justify-between gap-6">
               <div className="max-w-xl">
                 <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">
-                  {String(i + 1).padStart(2, "0")} — {c.brand} {c.model} · {c.era}
+                  {String(i + 1).padStart(2, "0")} — {c.specs[0]!.value} · {hardware[c.brand]!.code}
                 </p>
-                <h2 className="headline text-world mt-5 text-[clamp(2.2rem,7.5vw,5.5rem)]">
-                  {c.headline.map((line) => (
-                    <span key={line} className="block">
-                      {line}
-                    </span>
-                  ))}
+                <h2 className="headline text-world">
+                  {c.brand}
+                  <br />
+                  <em>{hardware[c.brand]!.series}</em>
                 </h2>
               </div>
-              <div className="hidden w-56 shrink-0 lg:block">
+              <div className="hidden w-40 shrink-0 lg:block">
                 <CameraSpecs specs={c.specs} />
               </div>
             </div>
 
-            <div className="relative z-10 flex flex-wrap items-end justify-between gap-6">
+            <div className="exhibit-footer relative z-10 flex flex-wrap items-end justify-between gap-6">
               <p className="text-world-dim max-w-sm text-sm leading-relaxed">{c.description}</p>
-              <div className="text-world-dim font-tech flex gap-4 text-[0.55rem] tracking-[0.3em] uppercase">
-                <span>● REC</span>
-                <span>{c.specs[1]!.value}</span>
-                <span>{c.specs[2]!.value}</span>
-                <span>Drag to rotate</span>
-              </div>
+              {controls(c.id)}
             </div>
-            <div className="relative z-10 mt-6 lg:hidden">
+            <details className="text-world lg:hidden" data-no-drag>
+              <summary>Specs</summary>
               <CameraSpecs specs={c.specs} />
-            </div>
+            </details>
           </section>
         ))}
 
         {/* ---------- FLASH ERA ---------- */}
-        <section id="flash-era" className="relative flex flex-col items-center justify-center gap-10 overflow-hidden px-6 py-24 text-center">
+        <section
+          id="flash-era"
+          className="relative flex flex-col items-center justify-center gap-10 overflow-hidden px-6 py-24 text-center"
+        >
           <Particles tone="light" />
-          <div className="relative z-10">
-            <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">The flash era</p>
-            <h2 className="headline text-world mt-5 text-[clamp(2.4rem,9vw,7rem)]">
-              EVERY PHOTO
-              <br />
-              HAD A FLASH.
-            </h2>
+          <div className="flash-content relative z-10">
+            <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">
+              Built-in flash
+            </p>
+            <h2 className="headline text-world mt-5 text-[clamp(2.4rem,9vw,7rem)]">After dark</h2>
             <button
               onClick={() => {
-                if (reduced) return;
+                if (flash) return;
                 setFlash(1);
                 sound.shutter();
-                setTimeout(() => setFlash(0), 140);
+                setTimeout(() => setFlash(0), reduced ? 650 : 220);
               }}
               className="panel-world text-world mt-10 rounded-full px-6 py-3 font-tech text-[0.6rem] tracking-[0.34em] uppercase transition-transform hover:scale-105"
             >
-              Fire the flash
+              {flash ? "Captured" : "Fire the flash"}
             </button>
           </div>
         </section>
 
         {/* ---------- POCKET TECHNOLOGY ---------- */}
-        <section id="pocket" className="relative flex flex-col justify-between overflow-hidden px-6 py-24 md:px-14">
+        <section
+          id="pocket"
+          className="relative flex flex-col justify-between overflow-hidden px-6 py-24 md:px-14"
+        >
           <Particles tone="dark" />
           <div className="relative z-10 max-w-2xl">
-            <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">Pocket technology</p>
+            <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">
+              The collection
+            </p>
             <h2 className="headline text-world mt-5 text-[clamp(2.2rem,7.5vw,5.5rem)]">
-              THE INTERNET
-              <br />
-              FIT IN YOUR POCKET.
+              Pocket cameras
             </h2>
           </div>
           <p className="text-world-dim relative z-10 max-w-sm text-sm">
-            A whole generation of cameras, orbiting slowly — silver, black, pink, blue, champagne.
+            Six finishes, from brushed silver to champagne.
           </p>
         </section>
 
         {/* ---------- PHOTOS ---------- */}
-        <section id="photos" className="relative flex flex-col justify-center gap-10 overflow-hidden py-24">
+        <section
+          id="photos"
+          className="relative flex flex-col justify-center gap-10 overflow-hidden py-24"
+        >
           <div className="px-6 md:px-14">
-            <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">The archive</p>
-            <h2 className="headline text-world mt-5 text-[clamp(2.2rem,7vw,5rem)]">THE PHOTOS THEY MADE.</h2>
+            <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">
+              The archive
+            </p>
+            <h2 className="headline text-world mt-5 text-[clamp(2.2rem,7vw,5rem)]">Camera roll</h2>
           </div>
           <PhotoGallery />
         </section>
 
         {/* ---------- COLOR COLLECTION ---------- */}
-        <section id="colors" className="relative flex flex-col justify-between overflow-hidden px-6 py-24 md:px-14">
+        <section
+          id="colors"
+          className="relative flex flex-col justify-between overflow-hidden px-6 py-24 md:px-14"
+        >
           <Particles tone="dark" />
           <div className="relative z-10 max-w-xl">
-            <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">Color collection</p>
+            <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">
+              Finishes
+            </p>
             <h2 className="headline text-world mt-5 text-[clamp(2.2rem,7vw,5rem)]">
-              PICK YOUR
-              <br />
-              FINISH.
+              {COLOR_VARIANTS[variantIndex]!.name}
             </h2>
           </div>
-          <div className="relative z-10 flex flex-wrap gap-3">
+          <div className="color-choices relative z-10 flex flex-wrap gap-3">
             {COLOR_VARIANTS.map((v, i) => (
               <button
                 key={v.name}
@@ -421,23 +553,26 @@ function DigicamPage() {
         </section>
 
         {/* ---------- FINAL ---------- */}
-        <section id="final" className="relative flex flex-col justify-between overflow-hidden px-6 py-24 text-center md:px-14">
+        <section
+          id="final"
+          className="relative flex flex-col justify-between overflow-hidden px-6 py-24 text-center md:px-14"
+        >
           <Particles tone="dark" />
           <div className="relative z-10 mt-8">
-            <h2 className="headline text-world text-[clamp(3rem,12vw,9rem)]">
-              KEEP
-              <br />
-              SHOOTING.
-            </h2>
+            <h2 className="headline text-world text-[clamp(3rem,12vw,9rem)]">Digicam</h2>
           </div>
           <div className="relative z-10">
             <p className="text-world-dim mx-auto max-w-sm text-sm leading-relaxed">
-              The cameras changed.
-              <br />
-              The memories didn&apos;t.
+              A project by{" "}
+              <a
+                className="underline underline-offset-4"
+                href="https://github.com/dhruv0807/digicam"
+              >
+                Dhruv Rajput ↗
+              </a>
             </p>
             <p className="text-world-dim mt-8 font-tech text-[0.55rem] tracking-[0.34em] uppercase">
-              An editorial tribute — not affiliated with any manufacturer
+              Independent project · No manufacturer affiliation
             </p>
           </div>
         </section>

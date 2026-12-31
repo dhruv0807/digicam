@@ -1,0 +1,382 @@
+html:has(dialog.records[open]) {
+  overflow: hidden;
+}
+dialog.records {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: #030303;
+  color: white;
+  border: none;
+  padding: clamp(12px, 2vw, 36px);
+  overflow: auto;
+  font:
+    500 15px "Helvetica Neue",
+    Arial,
+    sans-serif;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+.records[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(230px, 1fr) auto auto;
+  gap: 12px;
+}
+.records button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  pointer-events: auto;
+}
+.records button:focus-visible {
+  outline: 2px solid #ffd600;
+  outline-offset: 2px;
+}
+.record-bar,
+.record-info,
+.record-bar > div,
+.record-ruler {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.record-bar strong {
+  font-size: 22px;
+  letter-spacing: -0.06em;
+  margin-right: 12px;
+}
+.record-bar > div {
+  padding: 3px;
+  background: #161616;
+  border-radius: 9px;
+  color: #aaa;
+}
+.record-bar > div + div {
+  margin-left: auto;
+}
+.record-bar button,
+.record-info button,
+.record-source button {
+  padding: 11px 14px;
+  border-radius: 7px;
+}
+.record-bar [aria-pressed="true"],
+.record-info button,
+.record-bar button:hover {
+  color: white;
+  background: #2c2c30;
+  box-shadow: inset 0 1px #ffffff26;
+}
+.record-source {
+  position: relative;
+  z-index: 30;
+  width: fit-content;
+}
+.record-source > button {
+  font: 12px monospace;
+  background: #ffcf00;
+  color: black;
+  border-radius: 30px;
+  padding: 7px 13px;
+}
+.record-source > div {
+  position: absolute;
+  top: 110%;
+  width: min(350px, 88vw);
+  padding: 20px;
+  background: #222;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+.record-source input {
+  margin-block: 16px;
+  width: 100%;
+  font-size: 13px;
+}
+.record-source input::file-selector-button {
+  background: white;
+  color: black;
+  padding: 7px;
+  margin-right: 8px;
+  cursor: pointer;
+}
+.case-stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  perspective: 1250px;
+  touch-action: pan-y;
+}
+.case-stage.wave {
+  mask-image: linear-gradient(90deg, transparent, #000 7% 93%, transparent);
+}
+.records .jewel {
+  width: min(38vw, 46dvh);
+  aspect-ratio: 1.09;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 1px solid #fff9;
+  border-radius: 2%;
+  background: linear-gradient(115deg, #fff5, #ffffff12 20%, #ffffff29 75%, #fff5), #131416bd;
+  box-shadow:
+    inset 0 0 0 2px #1119,
+    inset 0 0 0 4px #fff6,
+    6px 4px #3b3d40,
+    8px 6px #ffffffad,
+    12px 10px #18191d,
+    16px 20px 40px #0009;
+  transition:
+    transform 0.65s cubic-bezier(0.2, 0.75, 0.24, 1),
+    filter 0.3s;
+  filter: brightness(0.68);
+}
+.records .jewel:is(:hover, [aria-pressed="true"], :focus-visible) {
+  filter: brightness(1.12);
+}
+.jewel:before {
+  content: "";
+  position: absolute;
+  inset: 1% 92% 1% 1%;
+  background: repeating-linear-gradient(90deg, #fff7 0 1px, #1118 1px 3px);
+  border-right: 2px solid #fff8;
+}
+.jewel:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    125deg,
+    transparent 25%,
+    #fff2 42%,
+    #fff3 44%,
+    transparent 47% 65%,
+    #fff1 66%,
+    transparent 85%
+  );
+  box-shadow: inset 0 0 10px #fff5;
+  background-size: 160% 100%;
+  transition: background-position 0.55s;
+}
+.jewel:hover:after {
+  background-position: 100%;
+}
+.tray,
+.disc-print,
+.disc-print:after {
+  position: absolute;
+  border-radius: 50%;
+}
+.tray {
+  inset: 2% 2% 2% 10%;
+  border: 3px double #fffb;
+  box-shadow:
+    0 0 0 3px #0007,
+    0 0 0 4px #fff7;
+  background: conic-gradient(#eee, #999, #b7e1ff, #ffd9a5, #aaa, #fff, #888, #eee);
+}
+.disc-print {
+  inset: 1.3%;
+  background-size: cover;
+  background-position: center;
+  container-type: inline-size;
+  overflow: hidden;
+}
+.disc-print b,
+.disc-print small {
+  position: absolute;
+  left: 12%;
+  width: 76%;
+  display: block;
+  text-align: center;
+  text-shadow: 0 1px 8px #0009;
+}
+.disc-print b {
+  top: 21%;
+  font: 800 8cqw/0.95 Arial;
+  letter-spacing: -0.07em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.disc-print small {
+  bottom: 12%;
+  font: 4cqw monospace;
+}
+.disc-print:after {
+  content: "";
+  inset: 39%;
+  background:
+    radial-gradient(
+      circle,
+      #090909 30%,
+      transparent 32% 46%,
+      #111 48%,
+      #fff8 53%,
+      #3338 65%,
+      #fffb 69%,
+      #333 70%
+    ),
+    repeating-conic-gradient(#848484 0 6deg, #222 7deg 12deg, #fff 13deg 15deg);
+  box-shadow:
+    0 0 0 1cqw #fff7,
+    0 0 0 2cqw #1116;
+}
+.case-stage.shelf {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2vw;
+  align-content: safe center;
+  overflow: auto;
+  padding: 18px;
+}
+.records .shelf .jewel {
+  position: relative;
+  inset: auto;
+  width: 93%;
+  filter: brightness(0.87);
+}
+.records .shelf .jewel[aria-pressed="true"] {
+  transform: translateY(-7px);
+  filter: brightness(1.25);
+  outline: 2px solid white;
+  outline-offset: 5px;
+}
+.record-ruler {
+  justify-content: center;
+  border-bottom: 1px solid #555;
+  background: repeating-linear-gradient(90deg, #666 0 1px, transparent 1px 12px) bottom/100% 6px
+    no-repeat;
+}
+.record-ruler button {
+  flex: 1;
+  max-width: 110px;
+  color: #999;
+  padding: 10px 0 17px;
+  font: 13px monospace;
+}
+.record-ruler [aria-current] {
+  color: white;
+  background: linear-gradient(white, white) center bottom/2px 13px no-repeat;
+}
+.record-info > div {
+  flex: 1;
+  min-width: 0;
+}
+.record-info small {
+  color: #bbb;
+  font: 13px monospace;
+}
+.record-info h2 {
+  font:
+    500 clamp(32px, 6vw, 100px)/1 "Helvetica Neue",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.07em;
+  overflow-wrap: anywhere;
+}
+.record-info button {
+  font-size: 22px;
+}
+@media (max-width: 730px) {
+  .record-bar {
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .record-bar strong {
+    width: 100%;
+  }
+  .record-bar button {
+    padding: 10px 7px;
+  }
+  .records .jewel {
+    width: min(70vw, 40dvh);
+  }
+  .case-stage.shelf {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px 12px;
+  }
+  .record-info small {
+    font-size: 11px;
+  }
+  .record-ruler {
+    gap: 0;
+  }
+  .record-ruler button {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .records *,
+  .records *:after {
+    transition: none !important;
+  }
+}
+.record-info a {
+  display: inline-block;
+  padding: 7px 0;
+  color: #bbb;
+  font-size: 14px;
+}
+.record-info a:hover {
+  color: white;
+  text-decoration: underline;
+}
+.records .record-info h2 {
+  font-size: clamp(26px, 5vw, 76px);
+  text-wrap: balance;
+}
+.records .shelf .jewel {
+  max-width: 32dvh;
+}
+@media (max-width: 730px) {
+  .records .record-info h2 {
+    font-size: clamp(22px, 6vw, 34px);
+  }
+  .record-info a {
+    font-size: 12px;
+  }
+}
+.records .case-stage[data-ready] {
+  display: block;
+  overflow: hidden;
+  position: relative;
+  padding: 0;
+  touch-action: none;
+  mask-image: none;
+}
+.records [data-ready] .jewel {
+  display: none;
+}
+.records [data-ready] canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.records [data-ready] canvas:active {
+  cursor: grabbing;
+}
+.records .record-source .flip-cd {
+  background: #232326;
+  color: white;
+  margin-left: 9px;
+  border: 1px solid #fff3;
+}
+.records:not(:has([data-ready])) .flip-cd {
+  display: none;
+}
+
+.records .record-bar .disc-light{font:20px/1 system-ui;padding:8px;min-width:36px;border-radius:50%;border:1px solid #8886}
+dialog.records[data-day=true]{background:radial-gradient(ellipse at 40% 42%,#fffdf8,#e4e1d9);color:#18191b}
+.records[data-day=true] .record-bar>div{background:#d5d2cb;color:#46474b}
+.records[data-day=true] .record-info a,.records[data-day=true] .record-info small,.records[data-day=true] .record-ruler button{color:#414247}
+.records[data-day=true] .record-ruler button[aria-current=true]{color:black;background-image:linear-gradient(black,black)}
+.records[data-day=true] .record-source>div{color:white}
+@media(max-width:420px){.records .record-bar{gap:2px}.records .record-bar button{padding:9px 5px}}

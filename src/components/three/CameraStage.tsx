@@ -1,4 +1,6 @@
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import { lightLayer } from "../exposure";
+import { CAMERAS } from "@/data/cameras";
+import { useGLTF, ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -8,6 +10,8 @@ import { CameraModel, type CameraModelProps } from "./CameraModel";
 export type StageBody = Omit<CameraModelProps, "lensExtend" | "flash">;
 
 type StageProps = {
+  night?: boolean;
+  hidden?: boolean;
   body: StageBody;
   /** show an orbiting collection instead of a single hero camera */
   cluster?: boolean | undefined;
@@ -18,16 +22,20 @@ type StageProps = {
 
 function usePointer(reduced: boolean) {
   const pointer = useRef({ x: 0, y: 0 });
-  const drag = useRef({ active: false, x: 0, y: 0, vx: 0, vy: 0, ry: 0, rx: 0 });
+  const drag = useRef({ active: false, x: 0, y: 0, ry: 0, rx: 0 });
 
   useEffect(() => {
-    if (reduced) return;
     const onMove = (e: PointerEvent) => {
       pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = (e.clientY / window.innerHeight) * 2 - 1;
       if (drag.current.active) {
-        drag.current.vy = (e.clientX - drag.current.x) * 0.006;
-        drag.current.vx = (e.clientY - drag.current.y) * 0.004;
+        drag.current.ry +=
+          ((e.clientX - drag.current.x) * Math.PI) / Math.min(360, innerWidth * 0.64);
+        drag.current.rx = THREE.MathUtils.clamp(
+          drag.current.rx + (e.clientY - drag.current.y) * 0.008,
+          -1.25,
+          1.25,
+        );
         drag.current.x = e.clientX;
         drag.current.y = e.clientY;
       }
@@ -57,11 +65,25 @@ function usePointer(reduced: boolean) {
   return { pointer, drag };
 }
 
-function HeroCamera({ body, flash = 0, reduced = false }: { body: StageBody; flash?: number; reduced?: boolean }) {
+function HeroCamera({
+  body,
+  flash = 0,
+  reduced = false,
+}: {
+  body: StageBody;
+  flash?: number;
+  reduced?: boolean;
+}) {
   const group = useRef<THREE.Group>(null);
   const { pointer, drag } = usePointer(reduced);
   const [extend, setExtend] = useState(0);
-  const key = `${body.color}-${body.style}-${body.lcdScene}`;
+  const clear = body.brand === "ClearCam";
+
+  useEffect(() => {
+    drag.current.ry = body.rear ? Math.PI : 0;
+    drag.current.rx = 0;
+  }, [body.rear, body.brand, body.pose, drag]);
+  const key = `${body.brand}-${body.style}-${body.lcdScene}`;
 
   useEffect(() => {
     setExtend(0);
@@ -75,36 +97,37 @@ function HeroCamera({ body, flash = 0, reduced = false }: { body: StageBody; fla
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
-    if (drag.current.active) {
-      drag.current.ry += drag.current.vy;
-      drag.current.rx = THREE.MathUtils.clamp(drag.current.rx + drag.current.vx, -0.5, 0.5);
-      drag.current.vy *= 0.6;
-      drag.current.vx *= 0.6;
-    } else {
-      // free 360° spin: keep angle, only damp velocity
-      drag.current.ry += drag.current.vy;
-      drag.current.vy *= Math.exp(-3 * dt);
-      drag.current.rx *= Math.exp(-1.6 * dt);
-    }
+    const px = reduced || body.rear ? 0 : pointer.current.x;
+    const py = reduced || body.rear ? 0 : pointer.current.y;
+    const idle = reduced || body.rear ? 0 : Math.sin(t * 0.32) * 0.18;
 
-    const px = reduced ? 0 : pointer.current.x;
-    const py = reduced ? 0 : pointer.current.y;
-    const idle = reduced ? 0 : Math.sin(t * 0.32) * 0.18;
-
-    const targetY = -0.52 + idle + px * 0.21 + drag.current.ry;
-    const targetX = 0.1 + py * 0.14 + drag.current.rx;
-
-    g.rotation.y += (targetY - g.rotation.y) * (1 - Math.exp(-4 * dt));
-    g.rotation.x += (targetX - g.rotation.x) * (1 - Math.exp(-4 * dt));
-    g.position.y = (reduced ? 0 : Math.sin(t * 0.6) * 0.06) - 0.45;
-
-    const s = THREE.MathUtils.lerp(g.scale.x, 1, 1 - Math.exp(-5 * dt));
-    g.scale.setScalar(s);
+    const width = state.viewport.width;
+    const portrait = state.size.width / state.size.height <= 1.2;
+    const tilted = clear && !body.rear;
+    const targetY =
+      (tilted ? 0.78 : body.rear ? 0.17 : 0.53) + idle * 0.51 + px * 0.097 + drag.current.ry;
+    const targetX = (tilted ? -0.16 : body.rear ? -0.07 : 0.09) + py * 0.085 + drag.current.rx;
+    const k = reduced ? 1 : 1 - Math.exp(-(drag.current.active ? 19 : 8) * dt);
+    g.rotation.order = "ZXY";
+    g.rotation.y += (targetY - g.rotation.y) * k;
+    g.rotation.x += (targetX - g.rotation.x) * k;
+    g.rotation.z +=
+      ((tilted ? 0.285 * Math.max(0, Math.cos(drag.current.ry)) : 0) - g.rotation.z) * k;
+    g.position.y =
+      (reduced || body.rear ? 0 : Math.sin(t * 0.65) * 0.04) + (clear && portrait ? -1.03 : -0.1);
+    g.position.x = clear ? (portrait ? 0 : width * 0.177) : width > 8 ? 0.14 : 0;
+    const s = clear
+      ? portrait
+        ? Math.min(0.81, width * 0.214)
+        : Math.min(1.31, width * 0.137)
+      : Math.min(state.size.width >= 1024 ? Math.min(1.13, width * 0.123) : 1.12, width * 0.222);
+    const targetScale = body.rear && !clear ? Math.min(1.31, width * 0.242) : s;
+    g.scale.setScalar(g.scale.x + (targetScale - g.scale.x) * k);
   });
 
   return (
     <group ref={group} scale={0.68} position={[0.95, -0.45, 0]}>
-      <CameraModel {...body} lensExtend={extend} flash={flash} />
+      <CameraModel key={key} {...body} lensExtend={reduced ? 1 : extend} flash={flash} />
     </group>
   );
 }
@@ -128,9 +151,15 @@ function ClusterCamera({ bodies, reduced }: { bodies: StageBody[]; reduced: bool
     const g = group.current;
     if (!g) return;
     const dt = Math.min(delta, 0.05);
-    if (!reduced) g.rotation.y += dt * 0.12;
-    const tilt = pointer.current.y * 0.12;
+    g.scale.setScalar(Math.min(0.49, state.viewport.width * 0.069));
+    if (reduced) {
+      g.rotation.x = 0.27;
+      return;
+    }
+    g.rotation.y += dt * 0.12;
+    const tilt = 0.27 + pointer.current.y * 0.12;
     g.rotation.x += (tilt - g.rotation.x) * (1 - Math.exp(-3 * dt));
+
     g.children.forEach((child, i) => {
       child.position.y = Math.sin(state.clock.elapsedTime * 0.5 + i) * 0.22;
       child.rotation.y += dt * (0.18 + i * 0.04);
@@ -159,7 +188,38 @@ function ClusterCamera({ bodies, reduced }: { bodies: StageBody[]; reduced: bool
   );
 }
 
-function Rig() {
+function Rig({ night }: { night: boolean }) {
+  const gl = useThree((s) => s.gl);
+  const layer = useRef<ReturnType<typeof lightLayer> | null>(null);
+  useEffect(() => {
+    const pass = lightLayer(gl.domElement);
+    layer.current = pass;
+    return () => {
+      pass.dispose();
+      layer.current = null;
+    };
+  }, [gl]);
+  useFrame(({ scene, camera }) => {
+    const fill = scene.getObjectByName("night-fill");
+    const key = scene.getObjectByName("day-key") as THREE.DirectionalLight;
+    if (fill && key && layer.current?.active()) {
+      const intensity = scene.environmentIntensity;
+      const shadows = gl.shadowMap.autoUpdate;
+      gl.shadowMap.autoUpdate = false;
+      fill.visible = !night;
+      key.intensity = night ? 1.55 : 0.63;
+      key.color.set(night ? "#ffffff" : "#88acff");
+      scene.environmentIntensity = night ? 1 : 0.4;
+      gl.render(scene, camera);
+      layer.current.capture();
+      fill.visible = night;
+      key.intensity = night ? 0.63 : 1.55;
+      key.color.set(night ? "#88acff" : "#ffffff");
+      scene.environmentIntensity = intensity;
+      gl.shadowMap.autoUpdate = shadows;
+    }
+    gl.render(scene, camera);
+  }, 1);
   const { camera } = useThree();
   useEffect(() => {
     camera.position.set(1.4, 1.1, 9.6);
@@ -168,38 +228,89 @@ function Rig() {
   return null;
 }
 
-export function CameraStage({ body, cluster, clusterBodies, flash = 0, reduced = false }: StageProps) {
-  const bodies = useMemo(() => (clusterBodies && clusterBodies.length ? clusterBodies : [body]), [clusterBodies, body]);
+export function CameraStage({
+  night,
+  hidden,
+  body,
+  cluster,
+  clusterBodies,
+  flash = 0,
+  reduced = false,
+}: StageProps) {
+  useEffect(() => {
+    const current = CAMERAS.findIndex((item) => item.brand === body.brand);
+    for (const index of [current + 1, current - 1]) {
+      const neighbor = CAMERAS[index];
+      if (!neighbor) continue;
+      useGLTF.preload("/hardware/" + neighbor.brand + "Front.glb");
+      useGLTF.preload("/hardware/" + neighbor.brand + ".glb");
+    }
+  }, [body.brand]);
+  const bodies = useMemo(
+    () => (clusterBodies && clusterBodies.length ? clusterBodies : [body]),
+    [clusterBodies, body],
+  );
 
   return (
     <Canvas
+      frameloop={hidden ? "never" : "always"}
       shadows
       dpr={[1, 1.8]}
       camera={{ position: [1.4, 1.1, 9.6], fov: 34 }}
       gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
     >
-      <Rig />
-      <ambientLight intensity={0.8} />
+      <Rig night={!!night} />
+      <group name="night-fill" visible={night === true}>
+        <directionalLight color="#be52ff" intensity={3.4} position={[5, 2, -2]} />
+        <directionalLight color="#32ccff" intensity={2.5} position={[-5, -1, 1]} />
+        <pointLight color="#ff3879" intensity={9} position={[2, -2, 1]} />
+      </group>
+      <ambientLight intensity={0.21} />
       <directionalLight
-        position={[4, 6, 6]}
-        intensity={2.1}
+        name="day-key"
+        position={[-4, 6, 4]}
+        color={night ? "#88acff" : "#ffffff"}
+        intensity={night ? 0.63 : 1.55}
         castShadow
+        shadow-normalBias={0.006}
+        shadow-bias={-0.00015}
+        shadow-radius={3}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-camera-top={6}
-        shadow-camera-bottom={-6}
+        shadow-camera-left={-3.3}
+        shadow-camera-right={3.3}
+        shadow-camera-top={3.3}
+        shadow-camera-bottom={-3.3}
       />
       <directionalLight position={[-6, 2, -4]} intensity={0.9} color="#a8c8ff" />
-      <pointLight position={[0, -3, 3]} intensity={12} distance={12} color="#ffffff" />
-      <directionalLight position={[1.5, 1.5, 9]} intensity={1.5} color="#ffffff" />
+      <pointLight position={[0, -3, 3]} intensity={2.5} distance={12} color="#ffffff" />
+      <directionalLight position={[1.5, 1.5, 9]} intensity={0.16} color="#ffffff" />
 
-      <Environment resolution={256}>
-        <Lightformer intensity={4.5} position={[0, 5, 2]} scale={[14, 7, 1]} />
-        <Lightformer intensity={1.8} color="#bcd4ff" position={[-6, 1, 1]} rotation-y={Math.PI / 2} scale={[16, 3, 1]} />
-        <Lightformer intensity={1.4} color="#ffd9c0" position={[6, 0, 1]} rotation-y={-Math.PI / 2} scale={[16, 3, 1]} />
-        <Lightformer intensity={1} position={[0, -4, -3]} scale={[12, 6, 1]} />
+      <Environment environmentIntensity={night ? 0.4 : 1} resolution={256}>
+        <Lightformer intensity={2.1} position={[-3, 3, 5]} rotation-z={-0.48} scale={[6, 2.1, 1]} />
+        <Lightformer intensity={1.25} position={[4, -1, 5]} rotation-z={-0.33} scale={[1, 6, 1]} />
+        <Lightformer intensity={2.8} position={[0, 3, -4]} scale={[9, 1, 1]} />
+        <Lightformer
+          intensity={4.5}
+          position={[0, 5, 2]}
+          rotation-x={-Math.PI / 2}
+          scale={[10, 3, 1]}
+        />
+        <Lightformer
+          intensity={1.8}
+          color="#bcd4ff"
+          position={[-6, 1, 1]}
+          rotation-y={Math.PI / 2}
+          scale={[16, 3, 1]}
+        />
+        <Lightformer
+          intensity={1.4}
+          color="#ffd9c0"
+          position={[6, 0, 1]}
+          rotation-y={-Math.PI / 2}
+          scale={[16, 3, 1]}
+        />
+        <Lightformer intensity={0.4} position={[0, -4, -3]} scale={[12, 6, 1]} />
       </Environment>
 
       {cluster ? (
@@ -208,7 +319,15 @@ export function CameraStage({ body, cluster, clusterBodies, flash = 0, reduced =
         <HeroCamera body={body} flash={flash} reduced={reduced} />
       )}
 
-      <ContactShadows position={[0, -1.7, 0]} opacity={0.55} scale={14} blur={2.6} far={5} resolution={512} color="#000000" />
+      <ContactShadows
+        position={[0, -1.7, 0]}
+        opacity={0.55}
+        scale={14}
+        blur={2.6}
+        far={5}
+        resolution={512}
+        color="#000000"
+      />
     </Canvas>
   );
 }

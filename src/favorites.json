@@ -1,0 +1,86 @@
+[
+  {
+    "artist": "Mac DeMarco",
+    "album": "This Old Dog",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ff/24/6a/ff246ab2-1664-3693-2d65-bacacd833526/cover.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/for-the-first-time/6789830961",
+    "song": "For the First Time"
+  },
+  {
+    "artist": "Kanye West",
+    "album": "Graduation",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/39/25/2d/39252d65-2d50-b991-0962-f7a98a761271/00602517483507.rgb.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/graduation/1442845779",
+    "song": "Flashing Lights"
+  },
+  {
+    "artist": "Joji",
+    "album": "BALLADS 1",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/10/94/bc/1094bcd8-7c1d-e9ba-567e-35040bb01f6f/190296925382_Cover.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/ballads-1/6836326995",
+    "song": "SLOW DANCING IN THE DARK"
+  },
+  {
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/07/60/ba/0760ba0f-148c-b18f-d0ff-169ee96f3af5/634904078164.png/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/ok-computer/1097861387",
+    "song": "No Surprises"
+  },
+  {
+    "artist": "Pink Floyd",
+    "album": "The Dark Side of the Moon",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3e/76/b0/3e76b0e3-762b-2286-a019-8afb19cee541/886445635829.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/time/1065973699",
+    "song": "Time"
+  },
+  {
+    "artist": "Kanye West",
+    "album": "My Beautiful Dark Twisted Fantasy",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d1/74/da/d174dacf-5782-dfe2-19f7-ce037dcd0237/00602527584935.rgb.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/my-beautiful-dark-twisted-fantasy/1443160553",
+    "song": "Runaway"
+  },
+  {
+    "artist": "Travis Scott",
+    "album": "ASTROWORLD",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/e7/49/8f/e7498f65-df8f-bead-d6e3-2a8d4d642a79/886447235317.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/astroworld/1421658111",
+    "song": "SICKO MODE"
+  },
+  {
+    "artist": "Drake",
+    "album": "Take Care",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d2/53/62/d2536245-b94c-b3fd-7168-9512f655f6d4/00602527899091.rgb.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/take-care-deluxe-version/1440745498",
+    "song": "Headlines"
+  },
+  {
+    "artist": "Frank Ocean",
+    "album": "Blonde",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/bb/45/68/bb4568f3-68cd-619d-fbcb-4e179916545d/BlondCover-Final.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/white-ferrari/1146195596",
+    "song": "Nights"
+  },
+  {
+    "artist": "Radiohead",
+    "album": "In Rainbows",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/dd/50/c7/dd50c790-99ac-d3d0-5ab8-e3891fb8fd52/634904032463.png/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/in-rainbows/1109714933",
+    "song": "Weird Fishes / Arpeggi"
+  },
+  {
+    "artist": "Travis Scott",
+    "album": "Rodeo",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6d/fb/f1/6dfbf17d-4032-f585-35ad-f3f9b6859cd9/886445460421.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/rodeo/1456179762",
+    "song": "90210"
+  },
+  {
+    "artist": "Mac DeMarco",
+    "album": "Salad Days",
+    "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e0/04/eb/e004eb2b-754f-4a76-9ecc-87d4eea2a327/cover.jpg/600x600bb.jpg",
+    "link": "https://music.apple.com/us/album/salad-days/6789834398",
+    "song": "Chamber of Reflection"
+  }
+]

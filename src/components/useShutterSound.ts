@@ -7,7 +7,9 @@ export function useShutterSound() {
 
   const ctx = useCallback(() => {
     if (!ctxRef.current) {
-      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const Ctor =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       ctxRef.current = new Ctor();
     }
     return ctxRef.current;

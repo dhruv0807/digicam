@@ -3,10 +3,7 @@ export type CameraStyle = "compact" | "slim" | "chunky" | "zoom" | "rounded";
 export type CameraSpec = {
   id: string;
   brand: string;
-  model: string;
   word: string;
-  era: string;
-  headline: string[];
   description: string;
   specs: { label: string; value: string }[];
   /** radial-gradient background for the section */
@@ -28,16 +25,14 @@ export const CAMERAS: CameraSpec[] = [
   {
     id: "sony",
     brand: "Sony",
-    model: "Cyber-shot era",
     word: "CYBER-SHOT",
-    era: "Early 2000s",
-    headline: ["POCKET-SIZED.", "PIXEL-POWERED."],
-    description: "Before smartphones became cameras, this was how memories lived.",
+    description:
+      "The DSC-W1 pairs a Carl Zeiss lens with a 2.5-inch screen. Turn it around to see how much of the back that screen takes up.",
     specs: [
       { label: "Year", value: "2004" },
       { label: "Sensor", value: "5.1 MP CCD" },
       { label: "Zoom", value: "3× Optical" },
-      { label: "Display", value: '2.0"' },
+      { label: "Display", value: '2.5"' },
       { label: "Memory", value: "Memory Stick" },
     ],
     bg: "radial-gradient(circle at 50% 45%, #F5F5F5 0%, #C7CCD1 45%, #25292D 100%)",
@@ -49,58 +44,52 @@ export const CAMERAS: CameraSpec[] = [
   {
     id: "nikon",
     brand: "Nikon",
-    model: "Coolpix era",
     word: "COOLPIX",
-    era: "Mid 2000s",
-    headline: ["POINT.", "SHOOT.", "REMEMBER."],
-    description: "A little camera that carried an entire summer in its memory card.",
+    description:
+      "A curved grip on one side, a 3× Nikkor lens on the other. The tiny LCD leaves room for a row of buttons underneath.",
     specs: [
-      { label: "Year", value: "2005" },
+      { label: "Year", value: "2004" },
       { label: "Sensor", value: "5.1 MP CCD" },
       { label: "Zoom", value: "3× Optical" },
-      { label: "Display", value: '2.0"' },
+      { label: "Display", value: '1.5"' },
       { label: "Memory", value: "SD Card" },
     ],
     bg: "radial-gradient(circle at 50% 45%, #263426 0%, #111811 50%, #050605 100%)",
     tone: "light",
     accent: "#7ee08a",
     lcd: { tint: "#8ef0a0", scene: "party" },
-    body: { color: "#1b1d1e", trim: "#b9bfc4", metalness: 0.55, roughness: 0.42, style: "zoom" },
+    body: { color: "#c2c5c9", trim: "#b9bfc4", metalness: 0.55, roughness: 0.42, style: "zoom" },
   },
   {
     id: "fuji",
     brand: "Fujifilm",
-    model: "FinePix era",
     word: "FINEPIX",
-    era: "Mid / late 2000s",
-    headline: ["EVERYDAY", "MEMORIES."],
-    description: "Simple cameras. Warm colors. Endless photos.",
+    description:
+      "Look for the small gold badge beside the lens. It marks the 8.3-megapixel Super CCD inside the F40fd.",
     specs: [
       { label: "Year", value: "2007" },
-      { label: "Sensor", value: "8 MP CCD" },
+      { label: "Sensor", value: "8.3 MP CCD" },
       { label: "Zoom", value: "3× Optical" },
       { label: "Display", value: '2.5"' },
-      { label: "Memory", value: "xD-Picture" },
+      { label: "Memory", value: "xD / SD" },
     ],
     bg: "radial-gradient(circle at 50% 45%, #E8F0DD 0%, #9EB58B 45%, #32472F 100%)",
     tone: "dark",
     accent: "#2f6b3b",
     lcd: { tint: "#cdf0b8", scene: "school" },
-    body: { color: "#e6e2d6", trim: "#8d9a7d", metalness: 0.5, roughness: 0.45, style: "rounded" },
+    body: { color: "#d8d9da", trim: "#8d9a7d", metalness: 0.5, roughness: 0.45, style: "rounded" },
   },
   {
     id: "samsung",
     brand: "Samsung",
-    model: "Digimax era",
     word: "DIGIMAX",
-    era: "2000s",
-    headline: ["THE FUTURE", "LOOKED LIKE THIS."],
-    description: "Digital photography before everything became glass.",
+    description:
+      "The Digimax 430 is almost twice as wide as it is tall. Its 1.5-inch display takes up just a small part of the back.",
     specs: [
-      { label: "Year", value: "2003" },
+      { label: "Year", value: "2004" },
       { label: "Sensor", value: "4 MP CCD" },
-      { label: "Zoom", value: "3× Optical" },
-      { label: "Display", value: '1.6"' },
+      { label: "Zoom", value: "2.8× Optical" },
+      { label: "Display", value: '1.5"' },
       { label: "Memory", value: "SD Card" },
     ],
     bg: "radial-gradient(circle at 50% 45%, #D9F5FF 0%, #5FB9D8 45%, #092F43 100%)",
@@ -112,15 +101,13 @@ export const CAMERAS: CameraSpec[] = [
   {
     id: "canon",
     brand: "Canon",
-    model: "PowerShot era",
     word: "POWERSHOT",
-    era: "2000s",
-    headline: ["CLICK.", "CAPTURE.", "KEEP."],
-    description: "The camera that lived in pockets, backpacks and family holidays.",
+    description:
+      "The deep grip gives the A540 its shape. The mode dial sits just behind the shutter button.",
     specs: [
       { label: "Year", value: "2006" },
       { label: "Sensor", value: "6 MP CCD" },
-      { label: "Zoom", value: "3× Optical" },
+      { label: "Zoom", value: "4× Optical" },
       { label: "Display", value: '2.5"' },
       { label: "Memory", value: "SD Card" },
     ],
@@ -133,11 +120,9 @@ export const CAMERAS: CameraSpec[] = [
   {
     id: "olympus",
     brand: "Olympus",
-    model: "µ / Stylus era",
     word: "STYLUS",
-    era: "2000s",
-    headline: ["SMALLER", "THAN THE MEMORY."],
-    description: "Pocket-sized technology built for everywhere.",
+    description:
+      "The Stylus 500 has rounded corners and a compact 3× lens. On the back, a 2.5-inch LCD doubles as the viewfinder.",
     specs: [
       { label: "Year", value: "2005" },
       { label: "Sensor", value: "5 MP CCD" },
@@ -154,16 +139,14 @@ export const CAMERAS: CameraSpec[] = [
   {
     id: "lumix",
     brand: "Panasonic",
-    model: "Lumix era",
     word: "LUMIX",
-    era: "Late 2000s",
-    headline: ["MORE ZOOM.", "MORE WORLD."],
-    description: "Bring the faraway a little closer.",
+    description:
+      "The TZ5 fits a 10× Leica zoom into a body just over 10 cm wide. Flip it over for the largest display in this collection.",
     specs: [
       { label: "Year", value: "2008" },
-      { label: "Sensor", value: "10 MP CCD" },
+      { label: "Sensor", value: "9.1 MP CCD" },
       { label: "Zoom", value: "10× Optical" },
-      { label: "Display", value: '2.7"' },
+      { label: "Display", value: '3.0"' },
       { label: "Memory", value: "SD Card" },
     ],
     bg: "radial-gradient(circle at 50% 45%, #252A2E 0%, #11151A 50%, #020303 100%)",
@@ -175,11 +158,9 @@ export const CAMERAS: CameraSpec[] = [
   {
     id: "casio",
     brand: "Casio",
-    model: "Exilim era",
     word: "EXILIM",
-    era: "2000s",
-    headline: ["THIN.", "SHINY.", "UNNECESSARILY COOL."],
-    description: "The camera you wanted because it looked like the future.",
+    description:
+      "At 19.8 mm deep, the EX-Z60 is the slimmest camera here. Rotate it sideways to see the profile.",
     specs: [
       { label: "Year", value: "2006" },
       { label: "Sensor", value: "6 MP CCD" },
@@ -196,16 +177,14 @@ export const CAMERAS: CameraSpec[] = [
   {
     id: "kodak",
     brand: "Kodak",
-    model: "EasyShare era",
     word: "EASYSHARE",
-    era: "2000s",
-    headline: ["PRESS", "THE BUTTON."],
-    description: "Photography without overthinking it.",
+    description:
+      "Turn the CX7430 around and look for the red Share button next to the directional pad.",
     specs: [
       { label: "Year", value: "2004" },
       { label: "Sensor", value: "4 MP CCD" },
       { label: "Zoom", value: "3× Optical" },
-      { label: "Display", value: '1.8"' },
+      { label: "Display", value: '1.6"' },
       { label: "Memory", value: "SD Card" },
     ],
     bg: "radial-gradient(circle at 50% 45%, #FFF1B8 0%, #E6B52C 45%, #8C280F 100%)",
@@ -217,12 +196,68 @@ export const CAMERAS: CameraSpec[] = [
 ];
 
 export const COLOR_VARIANTS = [
-  { name: "Silver", color: "#c9ced3", trim: "#6d7379", metalness: 0.95, roughness: 0.25, accent: "#5b6b7a" },
-  { name: "Black", color: "#1b1d1e", trim: "#8f979d", metalness: 0.6, roughness: 0.4, accent: "#3b4148" },
-  { name: "Pink", color: "#e8aec6", trim: "#8c5f72", metalness: 0.9, roughness: 0.22, accent: "#b1416f" },
-  { name: "Blue", color: "#7fb4d8", trim: "#2c4b63", metalness: 0.9, roughness: 0.25, accent: "#1f6b95" },
-  { name: "Champagne", color: "#e2d2b0", trim: "#8a7a5c", metalness: 0.85, roughness: 0.3, accent: "#8a6b33" },
-  { name: "White", color: "#f0f1f2", trim: "#a8adb2", metalness: 0.4, roughness: 0.45, accent: "#6b7278" },
-  { name: "Red", color: "#b8352c", trim: "#5d1b16", metalness: 0.8, roughness: 0.3, accent: "#8c241c" },
-  { name: "Green", color: "#7fae7a", trim: "#3a5638", metalness: 0.7, roughness: 0.35, accent: "#33552f" },
+  {
+    name: "Silver",
+    color: "#c9ced3",
+    trim: "#6d7379",
+    metalness: 0.95,
+    roughness: 0.25,
+    accent: "#5b6b7a",
+  },
+  {
+    name: "Black",
+    color: "#1b1d1e",
+    trim: "#8f979d",
+    metalness: 0.6,
+    roughness: 0.4,
+    accent: "#3b4148",
+  },
+  {
+    name: "Pink",
+    color: "#e8aec6",
+    trim: "#8c5f72",
+    metalness: 0.9,
+    roughness: 0.22,
+    accent: "#b1416f",
+  },
+  {
+    name: "Blue",
+    color: "#7fb4d8",
+    trim: "#2c4b63",
+    metalness: 0.9,
+    roughness: 0.25,
+    accent: "#1f6b95",
+  },
+  {
+    name: "Champagne",
+    color: "#e2d2b0",
+    trim: "#8a7a5c",
+    metalness: 0.85,
+    roughness: 0.3,
+    accent: "#8a6b33",
+  },
+  {
+    name: "White",
+    color: "#f0f1f2",
+    trim: "#a8adb2",
+    metalness: 0.4,
+    roughness: 0.45,
+    accent: "#6b7278",
+  },
+  {
+    name: "Red",
+    color: "#b8352c",
+    trim: "#5d1b16",
+    metalness: 0.8,
+    roughness: 0.3,
+    accent: "#8c241c",
+  },
+  {
+    name: "Green",
+    color: "#7fae7a",
+    trim: "#3a5638",
+    metalness: 0.7,
+    roughness: 0.35,
+    accent: "#33552f",
+  },
 ];
