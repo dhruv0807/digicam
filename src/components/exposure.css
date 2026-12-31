@@ -63,7 +63,7 @@ main .headline em[data-ink],
   --halo: #fff;
 }
 .records[data-day="true"] .record-bar > div {
-  background: color-mix(in srgb, #d5d2cb, #222 calc(var(--night, 0) * 100%));
+  background: color-mix(in srgb, #fff, #222 calc(var(--night, 0) * 100%));
 }
 .records[data-day="true"] .record-bar > div button:not([aria-pressed="true"]) {
   color: color-mix(in srgb, #222, #ddd calc(var(--night, 0) * 100%));
