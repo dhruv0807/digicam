@@ -69,7 +69,7 @@ function flow() {
   function step(now: number) {
     const rolling = now - scrollTime < 155;
     if (rolling) last = now;
-    if (now - last > 5500 && level < 0.002) {
+    if (now - last > 3000 && level < 0.002) {
       clear();
       return;
     }
@@ -79,14 +79,14 @@ function flow() {
     }
     const elapsed = Math.max(0.001, Math.min(0.1, (now - lastFrame) / 1000));
     const dt = Math.min(elapsed, 0.045);
-    const idle = Math.max(0, now - last - 520);
+    const idle = Math.max(0, now - last - 220);
     // Spread sparse pointer events over several frames without storing a long tail.
     travel = idle ? 0 : Math.min(unit * 1.05, travel);
     const consumed = Math.min(travel, elapsed * unit * 2);
     charge = Math.min(1, charge + consumed / (unit * 3.9));
     travel -= consumed;
-    if (idle > 0) charge = Math.max(0, charge - elapsed * (0.19 + 0.14 * smooth(idle / 1450)));
-    level += (charge - level) * (1 - Math.exp(-elapsed * (idle ? 3.3 : 2.6)));
+    if (idle > 0) charge = Math.max(0, charge - elapsed * (0.38 + 0.28 * smooth(idle / 725)));
+    level += (charge - level) * (1 - Math.exp(-elapsed * (idle ? 6.6 : 2.6)));
     const flood = smooth((level - 0.1) / 0.88);
     root.style.setProperty("--night", flood.toFixed(3));
     lastFrame = now;
@@ -115,7 +115,7 @@ function flow() {
     }
     for (let i = 0; i < w; i++) column[i] = Math.cos(i * 0.121 - now * 0.0021);
     const damp = Math.exp(-dt * 1.85),
-      fade = Math.exp(-dt * ((rolling ? 0.16 : 0.4) + Math.max(0, now - last - 1550) * 0.0011));
+      fade = Math.exp(-dt * ((rolling ? 0.16 : 0.4) + idle * 0.0038));
     const feed = now - last < 135 || length > 0.28;
     const k = 1 / Math.max(0.001, length * length);
     for (let j = 0; j < h; j++) {
