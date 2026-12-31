@@ -22,10 +22,10 @@ html[data-flow="disc"] dialog.records::before {
   content: "";
   position: fixed;
   z-index: -1;
-  background: radial-gradient(ellipse at 40% 42%, #fffdf8, #e4e1d9);
+  background: var(--paper);
 }
 html[data-flow="disc"] dialog.records[data-day="true"]::before {
-  background: radial-gradient(ellipse at 62% 46%, #272052, #090c26 65%, #040516);
+  background: var(--vinyl);
 }
 /* Text stays in its original flow, including italic lines and wrapped labels. */
 [data-ink] {

@@ -10,6 +10,7 @@ import { CameraModel, type CameraModelProps } from "./CameraModel";
 export type StageBody = Omit<CameraModelProps, "lensExtend" | "flash">;
 
 type StageProps = {
+  fail: () => void;
   night?: boolean;
   hidden?: boolean;
   body: StageBody;
@@ -188,17 +189,20 @@ function ClusterCamera({ bodies, reduced }: { bodies: StageBody[]; reduced: bool
   );
 }
 
-function Rig({ night }: { night: boolean }) {
+function Rig({ night, fail }: { night: boolean; fail: () => void }) {
+  const painted = useRef(false);
   const gl = useThree((s) => s.gl);
   const layer = useRef<ReturnType<typeof lightLayer> | null>(null);
   useEffect(() => {
+    gl.domElement.addEventListener("webglcontextlost", fail);
     const pass = lightLayer(gl.domElement);
     layer.current = pass;
     return () => {
+      gl.domElement.removeEventListener("webglcontextlost", fail);
       pass.dispose();
       layer.current = null;
     };
-  }, [gl]);
+  }, [gl, fail]);
   useFrame(({ scene, camera }) => {
     const fill = scene.getObjectByName("night-fill");
     const key = scene.getObjectByName("day-key") as THREE.DirectionalLight;
@@ -219,6 +223,10 @@ function Rig({ night }: { night: boolean }) {
       gl.shadowMap.autoUpdate = shadows;
     }
     gl.render(scene, camera);
+    if (!painted.current && gl.info.render.triangles > 100) {
+      painted.current = true;
+      window.dispatchEvent(new Event("camera-painted"));
+    }
   }, 1);
   const { camera } = useThree();
   useEffect(() => {
@@ -229,6 +237,7 @@ function Rig({ night }: { night: boolean }) {
 }
 
 export function CameraStage({
+  fail,
   night,
   hidden,
   body,
@@ -255,11 +264,11 @@ export function CameraStage({
     <Canvas
       frameloop={hidden ? "never" : "always"}
       shadows
-      dpr={[1, 1.8]}
+      dpr={[1, 1.5]}
       camera={{ position: [1.4, 1.1, 9.6], fov: 34 }}
       gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
     >
-      <Rig night={!!night} />
+      <Rig fail={fail} night={!!night} />
       <group name="night-fill" visible={night === true}>
         <directionalLight color="#be52ff" intensity={3.4} position={[5, 2, -2]} />
         <directionalLight color="#32ccff" intensity={2.5} position={[-5, -1, 1]} />

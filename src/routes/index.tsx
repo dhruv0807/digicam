@@ -1,3 +1,4 @@
+import { CameraGuard } from "@/components/CameraGuard";
 import { useExposure } from "@/components/exposure";
 import { PlaybackControls } from "@/components/three/Playback";
 import { hardware } from "@/data/hardware";
@@ -154,6 +155,8 @@ function DigicamPage() {
   const darkroom = baseDark;
   const world = worlds[activeId] ?? worlds["hero"]!;
 
+  const [failed, setFailed] = useState(false);
+  const fail = useCallback(() => setFailed(true), []);
   const [choices, choose] = useState<Record<string, number>>({});
   const [view, setView] = useState({ id: "", rear: false, pose: 0 });
   const finish = COLOR_VARIANTS[choices[activeId] ?? -1];
@@ -162,7 +165,13 @@ function DigicamPage() {
     const rear = (view.id === "hero") === (id === "hero") && view.rear;
     return (
       <div className="finishes" data-no-drag>
-        <div className="swatches" role="group" aria-label="Camera finish">
+        <div
+          hidden={failed}
+          style={failed ? { display: "none" } : undefined}
+          className="swatches"
+          role="group"
+          aria-label="Camera finish"
+        >
           {[
             {
               name: id === "hero" ? "Pearl" : "Original",
@@ -183,7 +192,9 @@ function DigicamPage() {
           ))}
         </div>
         <div className="inspect">
-          {rear && activeId === id ? (
+          {failed ? (
+            <span>Photo view</span>
+          ) : rear && activeId === id ? (
             <PlaybackControls />
           ) : (
             <span>
@@ -293,6 +304,7 @@ function DigicamPage() {
   return (
     <div
       data-darkroom={baseDark}
+      style={{ isolation: "isolate" }}
       className={darkroom || world.tone === "light" ? "world-light" : "world-dark"}
     >
       {/* background world */}
@@ -332,33 +344,33 @@ function DigicamPage() {
         transition={{ duration: 0.6 }}
       >
         {activeId === "hero" && <div className="terrain" />}
-        <Suspense
-          fallback={
-            activeId === "hero" ? (
-              <div className="cover">
-                <img src="/clearcam.png" alt="ClearCam loading" />
-              </div>
-            ) : null
-          }
+        <CameraGuard
+          failed={failed}
+          fail={fail}
+          id={activeId === "hero" || cameraIndex >= 0 ? activeId : "sony"}
+          rear={view.rear && (view.id === "hero") === (activeId === "hero")}
         >
-          <CameraStage
-            night={darkroom}
-            hidden={!!world.hideStage}
-            body={{
-              ...world.body,
-              ...finish,
-              rear:
-                (activeId === "hero"
-                  ? view.id === "hero"
-                  : cameraIndex >= 0 && view.id !== "hero") && view.rear,
-              pose: view.pose,
-            }}
-            cluster={!!world.cluster}
-            clusterBodies={clusterBodies}
-            flash={reduced ? 0 : flash}
-            reduced={reduced}
-          />
-        </Suspense>
+          <Suspense fallback={null}>
+            <CameraStage
+              fail={fail}
+              night={darkroom}
+              hidden={!!world.hideStage}
+              body={{
+                ...world.body,
+                ...finish,
+                rear:
+                  (activeId === "hero"
+                    ? view.id === "hero"
+                    : cameraIndex >= 0 && view.id !== "hero") && view.rear,
+                pose: view.pose,
+              }}
+              cluster={!!world.cluster}
+              clusterBodies={clusterBodies}
+              flash={reduced ? 0 : flash}
+              reduced={reduced}
+            />
+          </Suspense>
+        </CameraGuard>
       </motion.div>
 
       {/* flash overlay */}

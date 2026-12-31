@@ -1243,3 +1243,9 @@ body:has(dialog[open]) .snap-page {
 [data-darkroom=false] .mast .record-link {background:#d3ff50}
 [data-darkroom=false] .exhibit .headline em {color:inherit}
 [data-darkroom=false] .exhibit .panel-world{background:color-mix(in srgb,var(--world-panel),#171940 calc(85% * var(--night,0)))}
+.camera-preview{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:min(43vw,72vh);max-height:60vh;object-fit:contain}
+.camera-preview[data-hero=true]{left:68%;width:min(53vw,80vh);max-height:80vh}
+@media(max-aspect-ratio:6/5){
+.camera-preview,.camera-preview[data-hero=true]{left:50%;width:83vw;max-height:42vh}
+.camera-preview[data-hero=true]{top:67%}
+}
