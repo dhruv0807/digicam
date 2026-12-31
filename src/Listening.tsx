@@ -21,20 +21,6 @@ const picks: Collection = {
     title: favorites[i]!.album,
   })),
 };
-const sleeves: Record<string, string[]> = {
-  "This Old Dog": ["#dc9056", "#428882"],
-  Graduation: ["#b433cd", "#ff8228"],
-  "BALLADS 1": ["#355192", "#af5262"],
-  "OK Computer": ["#66b4cf", "#4561a3"],
-  "The Dark Side of the Moon": ["#744ad9", "#24bda0"],
-  "My Beautiful Dark Twisted Fantasy": ["#cc1d35", "#db9230"],
-  ASTROWORLD: ["#ea9d25", "#276db6"],
-  "Take Care": ["#b88a43", "#55522b"],
-  Blonde: ["#529b5b", "#94b0bb"],
-  "In Rainbows": ["#f76226", "#0f9ac9"],
-  Rodeo: ["#916c56", "#58536e"],
-  "Salad Days": ["#789cbc", "#a29170"],
-};
 const key = "listening-ranks-v1";
 const num = (n: number) => String(n).padStart(2, "0");
 
@@ -111,12 +97,6 @@ export function Listening() {
     };
   }, [mounted, items]);
   const current = items[index]!;
-  const hue = Array.from(current.title).reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 0);
-  const [a, b] = sleeves[current.album ?? current.title] ?? [
-    `hsl(${hue} 55% 50%)`,
-    `hsl(${hue + 75} 58% 55%)`,
-  ];
-
   const step = (n: number) => focus((i) => (i + n + items.length) % items.length);
   function open() {
     try {
@@ -138,7 +118,6 @@ export function Listening() {
           <dialog
             ref={dialog}
             className="records"
-            style={{ "--sleeve-a": a, "--sleeve-b": b } as React.CSSProperties}
             data-day={day}
             aria-label="Listening archive"
             onClose={() => show(false)}

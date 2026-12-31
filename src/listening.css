@@ -9,7 +9,7 @@ dialog.records {
   height: 100dvh;
   max-width: none;
   max-height: none;
-  background: #030303;
+  background: #000;
   color: white;
   border: none;
   padding: clamp(12px, 2vw, 36px);
@@ -374,19 +374,9 @@ dialog.records {
 }
 
 .records .record-bar .disc-light{font:20px/1 system-ui;padding:8px;min-width:36px;border-radius:50%;border:1px solid #8886}
-dialog.records[data-day=true]{background:radial-gradient(ellipse at 40% 42%,#fffdf8,#e4e1d9);color:#18191b}
+dialog.records[data-day=true]{background:#fff;color:#18191b}
 .records[data-day=true] .record-bar>div{background:#d5d2cb;color:#46474b}
 .records[data-day=true] .record-info a,.records[data-day=true] .record-info small,.records[data-day=true] .record-ruler button{color:#414247}
 .records[data-day=true] .record-ruler button[aria-current=true]{color:black;background-image:linear-gradient(black,black)}
 .records[data-day=true] .record-source>div{color:white}
 @media(max-width:420px){.records .record-bar{gap:2px}.records .record-bar button{padding:9px 5px}}
-@property --sleeve-a {syntax:"<color>";inherits:true;initial-value:#cf8257}
-@property --sleeve-b {syntax:"<color>";inherits:true;initial-value:#508988}
-dialog.records {
- transition:--sleeve-a 1.15s ease,--sleeve-b 1.35s ease;
- --paper:radial-gradient(ellipse 64% 77% at 24% 36%,color-mix(in srgb,var(--sleeve-a) 42%,transparent),transparent),radial-gradient(ellipse 59% 72% at 81% 62%,color-mix(in srgb,var(--sleeve-b) 42%,transparent),transparent),linear-gradient(135deg,#fffaf3,#eae8e7);
- --vinyl:radial-gradient(ellipse 63% 74% at 24% 37%,color-mix(in srgb,var(--sleeve-a) 42%,transparent),transparent),radial-gradient(ellipse 60% 68% at 80% 58%,color-mix(in srgb,var(--sleeve-b) 38%,transparent),transparent),linear-gradient(#0a0910,#060609);
-}
-dialog.records[data-day=true],html[data-flow=disc] dialog.records[data-day=false]::before{background:var(--paper)}
-dialog.records[data-day=false],html[data-flow=disc] dialog.records[data-day=true]::before{background:var(--vinyl)}
-@media(prefers-reduced-motion:reduce){dialog.records{transition:none}}

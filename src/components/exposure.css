@@ -22,10 +22,10 @@ html[data-flow="disc"] dialog.records::before {
   content: "";
   position: fixed;
   z-index: -1;
-  background: var(--paper);
+  background: #fff;
 }
 html[data-flow="disc"] dialog.records[data-day="true"]::before {
-  background: var(--vinyl);
+  background: #000;
 }
 /* Text stays in its original flow, including italic lines and wrapped labels. */
 [data-ink] {
@@ -50,20 +50,23 @@ main .headline em[data-ink],
   --glow-ink: #c5ff42;
   --halo: #88fa22;
 }
-.records[data-day="false"] [data-ink],
 [data-darkroom="true"] [data-ink] {
   --glow-ink: #162047;
   --halo: #a1ebff;
 }
-.records[data-day="true"] .record-info [data-ink] {
-  --glow-ink: #edffb6;
-  --halo: #ab78fc;
+.records[data-day="false"] [data-ink] {
+  --glow-ink: #000;
+  --halo: #fff;
+}
+.records[data-day="true"] [data-ink] {
+  --glow-ink: #fff;
+  --halo: #fff;
 }
 .records[data-day="true"] .record-bar > div {
-  background: color-mix(in srgb, #d5d2cb, #222343 calc(var(--night, 0) * 100%));
+  background: color-mix(in srgb, #d5d2cb, #222 calc(var(--night, 0) * 100%));
 }
 .records[data-day="true"] .record-bar > div button:not([aria-pressed="true"]) {
-  color: color-mix(in srgb, #242642, #d3d5ef calc(var(--night, 0) * 100%));
+  color: color-mix(in srgb, #222, #ddd calc(var(--night, 0) * 100%));
 }
 .records[data-day="true"] .record-bar > button {
   color: color-mix(in srgb, #222, #fff calc(var(--night, 0) * 100%));
