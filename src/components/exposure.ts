@@ -160,7 +160,11 @@ function flow(archive: boolean) {
         const boundary = waves[p]! + 0.065 * column[i]! + (0.65 * swirl) / unit;
         const swell = archive ? 0 : smooth((flood * 1.57 - boundary - 0.12) / 0.22);
         const edge = Math.max(swell, Math.min(1, Math.max(0, (density - 0.139) / 0.176)));
-        image.data[p * 4 + 3] = 255 * edge * edge * (3 - 2 * edge);
+        // Feather the oil film with the local eddies as the trail thins.
+        const film = archive
+          ? smooth(Math.max(0, Math.min(1, density * (1.05 + .28*column[i]! + 3*swirl/unit)))) * .78
+          : edge * edge * (3 - 2 * edge);
+        image.data[p * 4 + 3] = 255 * film;
       }
     }
     [dye, next] = [next, dye];

@@ -1,4 +1,5 @@
-import { lightLayer } from "./components/exposure";
+import { optics, pearlFlow } from "./pearlFlow";
+
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -38,27 +39,37 @@ export function mountCases(
     envMapIntensity: 1.55,
   });
   const edge = glass.clone();
-  edge.opacity = 0.19;
-  edge.metalness = 0.35;
+  edge.opacity = 0.28;
+  edge.metalness = 0.18;
   // Fresnel reflectance of clear polycarbonate increases toward grazing angles.
   for (const mat of [glass, edge]) {
     mat.forceSinglePass = true;
     mat.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <opaque_fragment>",
-        `
+      shader.fragmentShader =
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
         float incidence = abs(dot(normal,normalize(vViewPosition)));
         float fresnel = pow(1.-incidence, 4.);
-        float strip = smoothstep(.76,1.,sin(dot(reflect(-normalize(vViewPosition),normal),vec3(6.,10.,1.))));
-        diffuseColor.a = min(.88,opacity + .46*fresnel + .055*strip);
-        outgoingLight = outgoingLight*.64 + vec3(.85,.93,1.)*(fresnel+.32*strip);
+        vec3 refl = reflect(-normalize(vViewPosition),normal);
+        float strip = smoothstep(.79, .99, cos(dot(refl,vec3(9.,6.,-3.))));
+        float card = smoothstep(.76,.98,cos(dot(refl,vec3(-4.,11.,2.))));
+        float softbox=pow(max(0.,1.-abs(refl.x+.35*refl.y-.29)),38.);
+        float rim = smoothstep(.1,.24,opacity);
+        float light = clamp(.7*strip+.68*card+.8*softbox+.16*fresnel,0.,1.);
+        vec3 silver=mix(vec3(.026,.034,.051),vec3(1.,1.,1.),light);
+        outgoingLight=mix(outgoingLight*.32,silver,.68+rim*.31);
+        diffuseColor.a=min(.96,.015+.04*softbox+.24*fresnel+rim*(.21+.48*light));
         #include <opaque_fragment>
       `,
-      );
+        );
     };
   }
   // Local radial grooves diffract light into moving spectral fans.
+  const dialog = host.closest("dialog")!;
+  const flow = pearlFlow(dialog, renderer);
   const foil = new T.ShaderMaterial({
+    uniforms: flow.uniforms,
     side: T.BackSide,
     vertexShader: `
       varying vec2 groove;
@@ -71,22 +82,18 @@ export function mountCases(
     fragmentShader: `
       varying vec2 groove;
       varying vec3 eye;
-      vec3 fan(float x){
-        vec3 band=(vec3(.65,.53,.43)-abs(x))*10.;
-        return exp(-band*band);
-      }
+      ${optics}
       void main(){
         float r=length(groove);
         vec2 radial=groove/r;
         vec3 v=normalize(eye);
-        float a=dot(radial,v.xy+vec2(.6,.57));
-        float b=dot(radial,v.xy+vec2(-.53,.76));
-        float glow=pow(abs(dot(radial,normalize(vec2(.67,-.32)+v.xy))),8.);
-        vec3 hue=fan(a*1.57)*.92+fan(b*1.56)*.22;
+        float drift=clockTime*.54;
+        v.xy+=.125*vec2(sin(drift),cos(drift*.83));
         float tracks=smoothstep(.243,.248,r)*(1.-smoothstep(1.019,1.026,r));
-        float grain=fract(sin(dot(gl_FragCoord.xy,vec2(11.91,38.37)))*438.156);
-        vec3 c=vec3(.24,.25,.28)+.37*glow+.08*sin(5.*a+r*.4)+grain*.025;
-        c+=tracks*(hue+.014*cos(620.*r));
+        vec3 c=foil(groove,radial,v.xy,tracks);
+        c=mix(vec3(.022,.025,.032),c,tracks);
+        c+=.55*exp(-160.*abs(r-.242))+.35*exp(-260.*abs(r-.994));
+        c+=tracks*.012*cos(620.*r);
         c*=1.-.56*exp(-abs(r-.224)*180.);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
@@ -100,14 +107,28 @@ export function mountCases(
     iridescenceThicknessRange: [320, 610],
     side: T.DoubleSide,
   });
-  const plastic = new T.MeshStandardMaterial({ color: 0x22242a, roughness: 0.32, metalness: 0.45 });
-  const box = (x: number, y: number, z: number, w: number, h: number, d: number) =>
-    new RoundedBoxGeometry(w, h, d, 1, 0.012).translate(x, y, z);
+  const plastic = new T.MeshStandardMaterial({
+    color: 0x22242a,
+    roughness: 0.32,
+    metalness: 0.45,
+  });
+  const box = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+  ) => new RoundedBoxGeometry(w, h, d, 1, 0.012).translate(x, y, z);
   const ring = (r: number, t: number, z: number) =>
     new T.TorusGeometry(r, t, 6, 96).toNonIndexed().translate(0.105, 0, z);
   const base = new T.Group(),
     lid = new T.Group();
-  function batch(parent: T.Group, mat: T.Material, ...parts: T.BufferGeometry[]) {
+  function batch(
+    parent: T.Group,
+    mat: T.Material,
+    ...parts: T.BufferGeometry[]
+  ) {
     const geo = mergeGeometries(parts);
     parts.forEach((g) => g.dispose());
     parent.add(new T.Mesh(geo, mat));
@@ -117,7 +138,8 @@ export function mountCases(
   const ribs = [],
     teeth = [],
     clips = [];
-  for (let i = 0; i < 22; i++) ribs.push(box(-1.29 + i * 0.0085, 0, 0.035, 0.004, 2.24, 0.065));
+  for (let i = 0; i < 22; i++)
+    ribs.push(box(-1.29 + i * 0.0085, 0, 0.035, 0.004, 2.24, 0.065));
   for (let i = 0; i < 16; i++)
     teeth.push(
       box(0, 0.124, 0.018, 0.028, 0.074, 0.084)
@@ -129,15 +151,40 @@ export function mountCases(
       box(-1.19, 1.085 * s, 0.03, 0.225, 0.108, 0.11),
       box(1.274, 0.65 * s, 0.043, 0.052, 0.28, 0.09),
     );
-    for (const x of [-0.81, 1.02]) clips.push(box(x, s * 1.09, 0.061, 0.26, 0.087, 0.052));
+    for (const x of [-0.81, 1.02])
+      clips.push(box(x, s * 1.09, 0.061, 0.26, 0.087, 0.052));
   }
-  batch(base, plastic, box(-1.2, 0, -0.02, 0.202, 2.26, 0.11), ring(0.146, 0.022, 0.007));
+  // Clear hinge barrels and paired retaining tabs, recessed into the tray.
+  for (const side of [-1, 1]) {
+    for (const x of [-1.19, 1.214]) {
+      clips.push(
+        new T.CylinderGeometry(0.058, 0.058, 0.084, 24, 1, true)
+          .rotateX(Math.PI / 2)
+          .toNonIndexed()
+          .translate(x, side * 1.054, 0.048),
+      );
+    }
+    clips.push(box(-1.188, side * 0.71, 0.04, 0.153, 0.038, 0.085));
+    for (const x of [-0.75, 0.96]) {
+      clips.push(box(x, side * 1.046, 0.039, 0.218, 0.022, 0.082));
+      clips.push(box(x, side * 1.015, 0.068, 0.152, 0.052, 0.017));
+    }
+    ribs.push(box(0.105, side * 1.107, -0.055, 2.26, 0.011, 0.044));
+    ribs.push(box(1.249, side * 0.565, -0.045, 0.012, 1.086, 0.055));
+  }
+  batch(base, plastic, ring(0.132, 0.024, 0.004));
+  batch(base, glass, box(-1.2, 0, -0.02, 0.202, 2.26, 0.11));
   batch(
     base,
     edge,
     ...ribs,
     ...teeth,
+    ring(0.057, 0.008, 0.035),
+    ring(0.087, 0.008, 0.043),
+    ring(0.165, 0.009, 0.032),
     ring(0.203, 0.012, 0.03),
+    ring(0.226, 0.006, 0.025),
+    ring(1.107, 0.005, -0.029),
     ring(1.091, 0.014, -0.037),
     ring(1.065, 0.009, -0.02),
     ...[-1, 1].flatMap((s) => [
@@ -164,9 +211,15 @@ export function mountCases(
   batch(
     rim,
     metal,
-    new T.RingGeometry(0.145, 1.061, 128).toNonIndexed().translate(0.105, 0, 0.009),
+    new T.RingGeometry(0.145, 1.061, 128)
+      .toNonIndexed()
+      .translate(0.105, 0, 0.009),
     ring(1.052, 0.009, 0.012),
     ring(0.175, 0.008, 0.021),
+    ring(0.19, 0.003, 0.023),
+    ring(1.044, 0.003, 0.022),
+    ring(1.037, 0.003, -0.002),
+    ring(0.232, 0.004, -0.002),
   );
   const loader = new T.TextureLoader();
   let live = true,
@@ -181,7 +234,11 @@ export function mountCases(
     front.position.copy(hinge.position).negate();
     hinge.add(front);
     body.add(hinge);
-    const label = new T.MeshStandardMaterial({ roughness: 0.49, metalness: 0.14 });
+    const label = new T.MeshStandardMaterial({
+      roughness: 0.48,
+      metalness: 0.09,
+      envMapIntensity: 0.76,
+    });
     function load(src: string) {
       loader.load(
         src,
@@ -247,31 +304,33 @@ export function mountCases(
     if (!height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
-    renderer.setSize(width, height, false);
+    renderer.setPixelRatio(devicePixelRatio);
+    renderer.setSize(innerWidth, innerHeight, false);
+    flow.resize();
     dirty = true;
   });
   let speed = 0,
     flip = false,
     turn = 0,
     lean = 0;
+  let lastDraw = -Infinity,
+    lastSide = false;
   function tick(now: number) {
     frame = requestAnimationFrame(tick);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (!height || !width) return;
-    const day = canvas.closest("dialog")?.dataset["day"] === "true";
-    if (day !== scene.environmentIntensity > 1 || pass.active() !== wasActive) dirty = true;
-    wasActive = pass.active();
-    function light(bright: boolean) {
-      scene.environmentIntensity = bright ? 1.32 : 1;
-      key.color.setHex(bright ? 0xffebce : 0xffffff);
-      key.intensity = bright ? 1.58 : 0.84;
-    }
+    if (!height || !width || document.hidden) return;
     if (!drag && now > stop) target = Math.round(target);
     const wanted = Number(flip !== shelf);
     const ease = reduce.matches ? 1 : 1 - Math.exp(-dt * (drag ? 23 : 6.4));
     const motion = target - value;
+    const backVisible = turn > 0.48;
+    if (backVisible !== lastSide) {
+      flow.pulse();
+      lastSide = backVisible;
+    }
+
+    if (!reduce.matches && now - lastDraw >= 16) dirty = true;
     if (
       !dirty &&
       Math.abs(lean - tilt) < 0.0001 &&
@@ -282,12 +341,15 @@ export function mountCases(
     )
       return;
     dirty = false;
+    lastDraw = now;
     // Analytic critically damped spring, independent of refresh rate.
     const omega = drag ? 32 : 12;
     const decay = Math.exp(-omega * dt);
     const residual = speed - omega * motion;
     speed = reduce.matches ? 0 : (speed - omega * residual * dt) * decay;
-    value = reduce.matches ? target : target + (-motion + residual * dt) * decay;
+    value = reduce.matches
+      ? target
+      : target + (-motion + residual * dt) * decay;
     turn += (wanted - turn) * ease;
     lean += (tilt - lean) * ease;
     mix += (+shelf - mix) * ease;
@@ -304,10 +366,11 @@ export function mountCases(
         hot = i === hover ? 1 : 0;
       const blend = (x: number, y: number) => x + (y - x) * mix;
       const wave = Math.sin(d * 0.52);
-      body.scale.setScalar(size * blend(1, 0.84));
+      body.scale.setScalar(size * blend(0.97, 0.89));
       body.position.set(
-        size * blend(1.49 * d, 1.04 * d + 0.94 * Math.tanh(d * 3) + 0.37 * center),
-        size * blend(-1.06 * wave, 0) + hot * 0.055,
+        size *
+          blend(1.49 * d, 1.04 * d + 0.94 * Math.tanh(d * 3) + 0.37 * center),
+        size * blend(-0.86 * wave, 0) + hot * 0.055,
         1.35 * center - 0.35 * a + hot * 0.18,
       );
       body.rotation.set(
@@ -323,23 +386,25 @@ export function mountCases(
       const spin = T.MathUtils.smoothstep(turn * center, 0.18, 1);
       const lift = Math.sin(Math.PI * spin);
       hinge.rotation.y =
-        -1.75 * Math.max(mix * center, T.MathUtils.smoothstep(turn * center, 0, 0.32));
+        -1.75 *
+        Math.max(mix * center, T.MathUtils.smoothstep(turn * center, 0, 0.32));
       platter.rotation.y = Math.PI * spin;
       platter.position.z = 0.045 * spin + 1.14 * lift;
       platter.rotation.x = 0.018 * spin + lean * spin * 0.14;
       body.rotation.y += (0.13 * wave * speed) / (1 + Math.abs(speed));
     }
-    if (wasActive) {
-      light(!day);
-      renderer.render(scene, camera);
-      pass.capture();
-    }
-    light(day);
+    renderer.setViewport(0, 0, innerWidth, innerHeight);
+    flow.tick(now, reduce.matches);
+    const rect = host.getBoundingClientRect();
+    renderer.setViewport(rect.left, innerHeight - rect.bottom, width, height);
+    renderer.autoClear = false;
+    renderer.clearDepth();
     renderer.render(scene, camera);
+    renderer.autoClear = true;
   }
   const ray = new T.Raycaster();
   function hit(e: PointerEvent) {
-    const rect = canvas.getBoundingClientRect();
+    const rect = host.getBoundingClientRect();
     ray.setFromCamera(
       new T.Vector2(
         (2 * (e.clientX - rect.left)) / width - 1,
@@ -358,27 +423,28 @@ export function mountCases(
     }
     return id;
   }
-  canvas.onpointerdown = (e) => {
-    canvas.setPointerCapture(e.pointerId);
+  host.onpointerdown = (e) => {
+    host.setPointerCapture(e.pointerId);
     drag = true;
     down = e.clientX;
     origin = value;
     target = value;
   };
-  canvas.onpointermove = (e) => {
-    if (drag) target = origin + (down - e.clientX) / Math.min(width * 0.42, 235);
+  host.onpointermove = (e) => {
+    if (drag)
+      target = origin + (down - e.clientX) / Math.min(width * 0.42, 235);
     else {
       hover = hit(e);
-      tilt = (e.offsetX / width - 0.5) * 0.26;
+      tilt = (e.offsetX / width - 0.5) * 0.42;
       dirty = true;
     }
   };
-  canvas.onpointerleave = () => {
+  host.onpointerleave = () => {
     hover = -1;
     tilt = 0;
     dirty = true;
   };
-  canvas.onpointerup = (e) => {
+  host.onpointerup = (e) => {
     drag = false;
     stop = 0;
     if (Math.abs(down - e.clientX) < 6) {
@@ -392,7 +458,7 @@ export function mountCases(
       }
     }
   };
-  canvas.onpointercancel = () => {
+  host.onpointercancel = () => {
     drag = false;
   };
   function wheel(e: WheelEvent) {
@@ -400,23 +466,30 @@ export function mountCases(
     e.preventDefault();
     e.stopPropagation();
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    target += T.MathUtils.clamp((delta * (e.deltaMode ? 16 : 1)) / 192, -0.86, 0.86);
+    target += T.MathUtils.clamp(
+      (delta * (e.deltaMode ? 16 : 1)) / 192,
+      -0.86,
+      0.86,
+    );
     target = value + T.MathUtils.clamp(target - value, -2.4, 2.4);
     stop = performance.now() + 115;
   }
-  const dialog = host.closest("dialog")!;
   let onMode = (v: boolean) => {
     void v;
   };
   dialog.addEventListener("wheel", wheel, { passive: false });
-  host.append(canvas);
-  const pass = lightLayer(canvas, true);
-  let wasActive = false;
+  canvas.className = "pearl-flow";
+  dialog.append(canvas);
   host.dataset["ready"] = "true";
   resize.observe(host);
   frame = requestAnimationFrame(tick);
   return {
-    update(i: number, m: boolean, change: (v: boolean) => void, reverse: boolean) {
+    update(
+      i: number,
+      m: boolean,
+      change: (v: boolean) => void,
+      reverse: boolean,
+    ) {
       flip = reverse;
       dirty = true;
       go(i);
@@ -428,7 +501,13 @@ export function mountCases(
       cancelAnimationFrame(frame);
       resize.disconnect();
       dialog.removeEventListener("wheel", wheel);
-      pass.dispose();
+      host.onpointerdown =
+        host.onpointerup =
+        host.onpointermove =
+        host.onpointerleave =
+        host.onpointercancel =
+          null;
+      flow.dispose();
       canvas.remove();
       delete host.dataset["ready"];
       const geometries = new Set<T.BufferGeometry>();
@@ -441,6 +520,7 @@ export function mountCases(
         c.label.dispose();
       });
       [foil, metal, glass, plastic, edge].forEach((m) => m.dispose());
+
       env.dispose();
       renderer.dispose();
     },

@@ -373,27 +373,47 @@ dialog.records {
   display: none;
 }
 
-.records .record-bar .disc-light{font:20px/1 system-ui;padding:8px;min-width:36px;border-radius:50%;border:1px solid #8886}
-dialog.records[data-day=true] {
-  color-scheme: only light;
-  background: #fff;
-  color: #111;
-}
-dialog.records[data-day=true]::backdrop { background: #fff; }
-dialog.records[data-day=true] .record-bar > div {
-  box-shadow: inset 0 0 0 1px #ddd;
-}
-dialog.records[data-day=true] .record-bar > div button:not([aria-pressed=true]):hover {
-  background: #eee;
-  color: #111;
-}
-dialog.records[data-day=true] .record-bar .disc-light {
-  background: #fff;
-  color: #111;
-  border-color: #ddd;
-}
-.records[data-day=true] .record-bar>div{background:#fff;color:#444}
-.records[data-day=true] .record-info a,.records[data-day=true] .record-info small,.records[data-day=true] .record-ruler button{color:#414247}
-.records[data-day=true] .record-ruler button[aria-current=true]{color:black;background-image:linear-gradient(black,black)}
-.records[data-day=true] .record-source>div{color:white}
 @media(max-width:420px){.records .record-bar{gap:2px}.records .record-bar button{padding:9px 5px}}
+
+dialog.records .record-bar strong{font-weight:600;letter-spacing:-.065em}
+dialog.records .record-bar>div,
+dialog.records .record-source .flip-cd,
+dialog.records .record-info button{
+ background:#14151fb8;border:1px solid #ffffff32;border-radius:32px;
+}
+dialog.records .record-bar button{border-radius:26px}
+dialog.records .record-bar [aria-pressed=true]{
+ background:linear-gradient(115deg,#e8f7fc,#f3e4ff 52%,#ffede3);color:#131420
+}
+dialog.records .record-bar>div,
+dialog.records .record-info button,
+dialog.records .record-source>div{color:#fff;background:#1b1d2a}
+dialog.records .record-bar>button:hover{background:#ffffffaa;color:#080914}
+dialog.records .record-source>button:first-child{
+ background:#15151bee;color:#f6f6fc;border:1px solid #8886
+}
+dialog.records .record-source>button:first-child:before{
+ content:"";display:inline-block;width:11px;height:11px;margin-right:7px;border-radius:50%;
+ background:conic-gradient(#cef,#fdf,#ffb,#cff,#cef);vertical-align:-1px
+}
+dialog.records .record-source>button{font:inherit;font-size:12px}
+dialog.records .case-stage[data-ready]{
+ mask-image:linear-gradient(to right, transparent,#000 4% 96%,transparent),linear-gradient(transparent,#000 4% 96%,transparent);
+ mask-composite:intersect
+}
+@media(max-width:480px){
+ dialog.records .record-source>button{font-size:11px;padding:8px 10px}
+}
+
+
+dialog.records canvas.pearl-flow {
+ display:block;position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none
+}
+dialog.records .case-stage[data-ready]{cursor:grab}
+dialog.records .case-stage[data-ready]:active{cursor:grabbing}
+
+dialog.records{background:#000;color:#fff;color-scheme:dark}
+dialog.records::backdrop{background:#000}
+dialog.records .record-info :is(a,small),
+dialog.records .record-ruler button{color:#c4c4cc}
+dialog.records .record-ruler button[aria-current=step]{color:white;background-image:linear-gradient(white,white)}
