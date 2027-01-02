@@ -30,3 +30,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local Blender render previews
+/blender/front.png
+/blender/proof.png

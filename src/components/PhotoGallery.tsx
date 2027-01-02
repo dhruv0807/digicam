@@ -1,38 +1,11 @@
 import { useState, useRef } from "react";
-import friends from "@/assets/photo-friends.jpg";
-import holiday from "@/assets/photo-holiday.jpg";
-import school from "@/assets/photo-school.jpg";
-import roadtrip from "@/assets/photo-roadtrip.jpg";
-import birthday from "@/assets/photo-birthday.jpg";
-import city from "@/assets/photo-city.jpg";
+import { frames, captions } from "./three/playbackState";
 
-const PHOTOS = [
-  { src: "/digicam/photo-metro.jpg", category: "Aqua Line", file: "METRO.JPG", date: "", mp: "" },
-  { src: "/digicam/photo-kuromi.jpg", category: "Kuromi", file: "KUROMI.JPG", date: "", mp: "" },
-  { src: "/digicam/photo-beach.jpg", category: "Low tide", file: "BEACH.JPG", date: "", mp: "" },
-  {
-    src: "/digicam/photo-cinema.jpg",
-    category: "Cinema lights",
-    file: "CINEMA.JPG",
-    date: "",
-    mp: "",
-  },
-
-  { src: "/digicam/photo-gin.jpg", category: "Bottle shop", file: "GIN.JPG", date: "", mp: "" },
-  {
-    src: "/digicam/photo-lobby.jpg",
-    category: "Holiday lobby",
-    file: "LOBBY.JPG",
-    date: "",
-    mp: "",
-  },
-  { src: friends, category: "Friends", file: "IMG_0382.JPG", date: "04/16/2005", mp: "5.1 MP" },
-  { src: holiday, category: "Holidays", file: "IMG_0741.JPG", date: "07/16/2006", mp: "6.0 MP" },
-  { src: school, category: "School", file: "IMG_0118.JPG", date: "10/26/2004", mp: "4.0 MP" },
-  { src: birthday, category: "Parties", file: "IMG_1204.JPG", date: "02/09/2005", mp: "5.1 MP" },
-  { src: roadtrip, category: "Road Trips", file: "IMG_2276.JPG", date: "08/03/2007", mp: "7.2 MP" },
-  { src: city, category: "Random Tuesday", file: "IMG_3051.JPG", date: "11/18/2008", mp: "10 MP" },
-];
+const PHOTOS = frames.map((name, index) => ({
+  src: "/digicam/photo-" + name + ".jpg",
+  category: captions[index]!,
+  file: name.toUpperCase() + ".JPG",
+}));
 
 export function PhotoGallery() {
   const [selected, setSelected] = useState(0);
@@ -125,17 +98,11 @@ export function PhotoGallery() {
                   loading="lazy"
                   width={944}
                   height={704}
-                  className={
-                    p.date
-                      ? "photo-ccd aspect-[4/3] w-full object-cover"
-                      : "aspect-[4/3] w-full object-cover object-center"
-                  }
+                  className="aspect-[4/3] w-full object-cover object-center"
                 />
               </button>
               <figcaption className="text-world-dim mt-3 flex items-center justify-between font-tech text-[0.6rem] tracking-[0.2em] uppercase">
                 <span>{p.file}</span>
-                <span>{p.date}</span>
-                <span>{p.mp}</span>
               </figcaption>
             </div>
             <p className="text-world mt-3 font-tech text-[0.65rem] tracking-[0.3em] uppercase">

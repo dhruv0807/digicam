@@ -270,10 +270,6 @@ body {
   }
 }
 
-.photo-ccd {
-  filter: saturate(1.15) contrast(1.12) brightness(1.04);
-}
-
 @media (prefers-reduced-motion: reduce) {
   html,
   .snap-page {
