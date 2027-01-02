@@ -1,6 +1,7 @@
 // Only tint the original text. A visibility observer limits sampling to the
 // active chapter, and reads run together before any style writes.
 const scene = [
+  ".print-night",
   "main h1",
   "main h2",
   "main h3",
@@ -33,6 +34,7 @@ export function lightType(archive: boolean) {
   const visible = new Set<HTMLElement>(),
     tracked = new Set<HTMLElement>();
   function reset(el: HTMLElement) {
+    el.style.removeProperty("--print-position");
     el.style.removeProperty("--lit");
     el.removeAttribute("data-ink");
   }
@@ -62,10 +64,16 @@ export function lightType(archive: boolean) {
     if (now - last < 30) return;
     last = now;
     const results = [];
+    const masks = [];
     for (const el of visible) {
       if (!el.isConnected) continue;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
+      // Anchor each padded SVG to the same viewport mask as the sky.
+      if (el.classList.contains("print-night")) {
+        masks.push({ el, position: `${-r.left}px ${-r.top}px` });
+        continue;
+      }
       let amount = 0;
       if (full) amount = 1;
       else {
@@ -83,6 +91,9 @@ export function lightType(archive: boolean) {
         amount = Math.min(1, 0.42 * peak + (1.05 * total) / (3 * cols));
       }
       results.push({ el, amount: Math.round(amount * 100) });
+    }
+    for (const { el, position } of masks) {
+      el.style.setProperty("--print-position", position);
     }
     for (const { el, amount } of results) {
       if (!amount) {

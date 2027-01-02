@@ -1,3 +1,4 @@
+import { PrintTitle } from "./PrintTitle";
 import { Listening } from "../Listening";
 import { useRef } from "react";
 import { CAMERAS } from "@/data/cameras";
@@ -30,7 +31,7 @@ export function Navbar({
       <header className="mast">
         <button className="logotype" onClick={() => go("hero")} aria-label="Digicam home">
           <img alt="" width="33" height="33" src="/favicon.svg" />
-          Digicam
+          <PrintTitle word="Digicam" />
         </button>
         <nav aria-label="Exhibition">
           {pages.map(([id, name]) => (

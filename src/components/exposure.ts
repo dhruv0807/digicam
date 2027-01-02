@@ -64,6 +64,7 @@ function flow(archive: boolean) {
     solid = false;
     root.style.removeProperty("--reveal");
     root.style.removeProperty("--night");
+    if (!archive) root.style.removeProperty("--crt-speed");
     delete root.dataset["flow"];
   }
   function step(now: number) {
@@ -94,6 +95,7 @@ function flow(archive: boolean) {
       dy = (ty - y) * (1 - Math.exp(-dt * 25));
     const length = Math.hypot(dx, dy);
     speed += (Math.min(1, length / (unit * dt * 1.6)) - speed) * (1 - Math.exp(-dt * 11));
+    if (!archive) root.style.setProperty("--crt-speed", speed.toFixed(2));
     scroll *= Math.exp(-dt * 5);
     const radius = Math.max(3, unit * (0.046 + 0.18 * speed + 0.048 * Math.abs(scroll)));
     if (flood >= 0.999) {
@@ -162,7 +164,9 @@ function flow(archive: boolean) {
         const edge = Math.max(swell, Math.min(1, Math.max(0, (density - 0.139) / 0.176)));
         // Feather the oil film with the local eddies as the trail thins.
         const film = archive
-          ? smooth(Math.max(0, Math.min(1, density * (1.05 + .28*column[i]! + 3*swirl/unit)))) * .78
+          ? smooth(
+              Math.max(0, Math.min(1, density * (1.05 + 0.28 * column[i]! + (3 * swirl) / unit))),
+            ) * 0.78
           : edge * edge * (3 - 2 * edge);
         image.data[p * 4 + 3] = 255 * film;
       }

@@ -260,6 +260,7 @@ export function CameraStage({
     [clusterBodies, body],
   );
 
+  const pearl = body.brand === "ClearCam";
   return (
     <Canvas
       frameloop={hidden ? "never" : "always"}
@@ -270,9 +271,21 @@ export function CameraStage({
     >
       <Rig fail={fail} night={!!night} />
       <group name="night-fill" visible={night === true}>
-        <directionalLight color="#be52ff" intensity={3.4} position={[5, 2, -2]} />
-        <directionalLight color="#32ccff" intensity={2.5} position={[-5, -1, 1]} />
-        <pointLight color="#ff3879" intensity={9} position={[2, -2, 1]} />
+        <directionalLight
+          color={pearl ? "#be52ff" : "#b4c8ff"}
+          intensity={pearl ? 3.4 : 1.65}
+          position={[5, 2, -2]}
+        />
+        <directionalLight
+          color={pearl ? "#32ccff" : "#b3e4ff"}
+          intensity={pearl ? 2.5 : 1.26}
+          position={[-5, -1, 1]}
+        />
+        <pointLight
+          color={pearl ? "#ff3879" : "#ffdbba"}
+          intensity={pearl ? 9 : 4.1}
+          position={[2, -2, 1]}
+        />
       </group>
       <ambientLight intensity={0.21} />
       <directionalLight

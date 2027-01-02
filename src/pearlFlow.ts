@@ -153,10 +153,7 @@ const transport = `
     gl_FragColor=vec4(dye,activity,1.);
   }`;
 
-export function pearlFlow(
-  dialog: HTMLDialogElement,
-  renderer: T.WebGLRenderer,
-) {
+export function pearlFlow(dialog: HTMLDialogElement, renderer: T.WebGLRenderer) {
   const supported = renderer.extensions.has("EXT_color_buffer_float");
   const make = () =>
     new T.WebGLRenderTarget(1, 1, {
@@ -196,8 +193,8 @@ export function pearlFlow(
       depthTest: false,
       depthWrite: false,
     });
-  const passes = [momentum, divergence, jacobi, project, transport].map(
-    (code) => material(common + code),
+  const passes = [momentum, divergence, jacobi, project, transport].map((code) =>
+    material(common + code),
   );
   const display = material(`
     varying vec2 st;
@@ -258,7 +255,7 @@ export function pearlFlow(
     const dt = still || !last ? 0 : Math.min(0.045, (now - last) / 1000);
     last = now;
     // Slow only the film. Pointer sampling and case controls stay in real time.
-    const filmStep = dt * .42;
+    const filmStep = dt * 0.42;
     uniforms.dt.value = filmStep;
     uniforms.clockTime.value += filmStep;
     uniforms.impact.value = Math.min(2, uniforms.impact.value + filmStep);
@@ -297,8 +294,7 @@ export function pearlFlow(
     },
     dispose() {
       dialog.removeEventListener("pointermove", move);
-      for (const buffer of [v, vNext, p, pNext, div, dye, dyeNext])
-        buffer.dispose();
+      for (const buffer of [v, vNext, p, pNext, div, dye, dyeNext]) buffer.dispose();
       for (const pass of [...passes, display]) pass.dispose();
       quad.geometry.dispose();
     },

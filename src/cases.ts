@@ -45,10 +45,9 @@ export function mountCases(
   for (const mat of [glass, edge]) {
     mat.forceSinglePass = true;
     mat.onBeforeCompile = (shader) => {
-      shader.fragmentShader =
-        shader.fragmentShader.replace(
-          "#include <opaque_fragment>",
-          `
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
         float incidence = abs(dot(normal,normalize(vViewPosition)));
         float fresnel = pow(1.-incidence, 4.);
         vec3 refl = reflect(-normalize(vViewPosition),normal);
@@ -62,7 +61,7 @@ export function mountCases(
         diffuseColor.a=min(.96,.015+.04*softbox+.24*fresnel+rim*(.21+.48*light));
         #include <opaque_fragment>
       `,
-        );
+      );
     };
   }
   // Local radial grooves diffract light into moving spectral fans.
@@ -112,23 +111,13 @@ export function mountCases(
     roughness: 0.32,
     metalness: 0.45,
   });
-  const box = (
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-  ) => new RoundedBoxGeometry(w, h, d, 1, 0.012).translate(x, y, z);
+  const box = (x: number, y: number, z: number, w: number, h: number, d: number) =>
+    new RoundedBoxGeometry(w, h, d, 1, 0.012).translate(x, y, z);
   const ring = (r: number, t: number, z: number) =>
     new T.TorusGeometry(r, t, 6, 96).toNonIndexed().translate(0.105, 0, z);
   const base = new T.Group(),
     lid = new T.Group();
-  function batch(
-    parent: T.Group,
-    mat: T.Material,
-    ...parts: T.BufferGeometry[]
-  ) {
+  function batch(parent: T.Group, mat: T.Material, ...parts: T.BufferGeometry[]) {
     const geo = mergeGeometries(parts);
     parts.forEach((g) => g.dispose());
     parent.add(new T.Mesh(geo, mat));
@@ -138,8 +127,7 @@ export function mountCases(
   const ribs = [],
     teeth = [],
     clips = [];
-  for (let i = 0; i < 22; i++)
-    ribs.push(box(-1.29 + i * 0.0085, 0, 0.035, 0.004, 2.24, 0.065));
+  for (let i = 0; i < 22; i++) ribs.push(box(-1.29 + i * 0.0085, 0, 0.035, 0.004, 2.24, 0.065));
   for (let i = 0; i < 16; i++)
     teeth.push(
       box(0, 0.124, 0.018, 0.028, 0.074, 0.084)
@@ -151,8 +139,7 @@ export function mountCases(
       box(-1.19, 1.085 * s, 0.03, 0.225, 0.108, 0.11),
       box(1.274, 0.65 * s, 0.043, 0.052, 0.28, 0.09),
     );
-    for (const x of [-0.81, 1.02])
-      clips.push(box(x, s * 1.09, 0.061, 0.26, 0.087, 0.052));
+    for (const x of [-0.81, 1.02]) clips.push(box(x, s * 1.09, 0.061, 0.26, 0.087, 0.052));
   }
   // Clear hinge barrels and paired retaining tabs, recessed into the tray.
   for (const side of [-1, 1]) {
@@ -211,9 +198,7 @@ export function mountCases(
   batch(
     rim,
     metal,
-    new T.RingGeometry(0.145, 1.061, 128)
-      .toNonIndexed()
-      .translate(0.105, 0, 0.009),
+    new T.RingGeometry(0.145, 1.061, 128).toNonIndexed().translate(0.105, 0, 0.009),
     ring(1.052, 0.009, 0.012),
     ring(0.175, 0.008, 0.021),
     ring(0.19, 0.003, 0.023),
@@ -347,9 +332,7 @@ export function mountCases(
     const decay = Math.exp(-omega * dt);
     const residual = speed - omega * motion;
     speed = reduce.matches ? 0 : (speed - omega * residual * dt) * decay;
-    value = reduce.matches
-      ? target
-      : target + (-motion + residual * dt) * decay;
+    value = reduce.matches ? target : target + (-motion + residual * dt) * decay;
     turn += (wanted - turn) * ease;
     lean += (tilt - lean) * ease;
     mix += (+shelf - mix) * ease;
@@ -368,8 +351,7 @@ export function mountCases(
       const wave = Math.sin(d * 0.52);
       body.scale.setScalar(size * blend(0.97, 0.89));
       body.position.set(
-        size *
-          blend(1.49 * d, 1.04 * d + 0.94 * Math.tanh(d * 3) + 0.37 * center),
+        size * blend(1.49 * d, 1.04 * d + 0.94 * Math.tanh(d * 3) + 0.37 * center),
         size * blend(-0.86 * wave, 0) + hot * 0.055,
         1.35 * center - 0.35 * a + hot * 0.18,
       );
@@ -386,8 +368,7 @@ export function mountCases(
       const spin = T.MathUtils.smoothstep(turn * center, 0.18, 1);
       const lift = Math.sin(Math.PI * spin);
       hinge.rotation.y =
-        -1.75 *
-        Math.max(mix * center, T.MathUtils.smoothstep(turn * center, 0, 0.32));
+        -1.75 * Math.max(mix * center, T.MathUtils.smoothstep(turn * center, 0, 0.32));
       platter.rotation.y = Math.PI * spin;
       platter.position.z = 0.045 * spin + 1.14 * lift;
       platter.rotation.x = 0.018 * spin + lean * spin * 0.14;
@@ -431,8 +412,7 @@ export function mountCases(
     target = value;
   };
   host.onpointermove = (e) => {
-    if (drag)
-      target = origin + (down - e.clientX) / Math.min(width * 0.42, 235);
+    if (drag) target = origin + (down - e.clientX) / Math.min(width * 0.42, 235);
     else {
       hover = hit(e);
       tilt = (e.offsetX / width - 0.5) * 0.42;
@@ -466,11 +446,7 @@ export function mountCases(
     e.preventDefault();
     e.stopPropagation();
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    target += T.MathUtils.clamp(
-      (delta * (e.deltaMode ? 16 : 1)) / 192,
-      -0.86,
-      0.86,
-    );
+    target += T.MathUtils.clamp((delta * (e.deltaMode ? 16 : 1)) / 192, -0.86, 0.86);
     target = value + T.MathUtils.clamp(target - value, -2.4, 2.4);
     stop = performance.now() + 115;
   }
@@ -484,12 +460,7 @@ export function mountCases(
   resize.observe(host);
   frame = requestAnimationFrame(tick);
   return {
-    update(
-      i: number,
-      m: boolean,
-      change: (v: boolean) => void,
-      reverse: boolean,
-    ) {
+    update(i: number, m: boolean, change: (v: boolean) => void, reverse: boolean) {
       flip = reverse;
       dirty = true;
       go(i);

@@ -1,3 +1,4 @@
+import { objective } from "./Objective";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
@@ -68,32 +69,7 @@ export function CameraModel({
       paint.iridescenceThicknessRange = [280, 460];
       if (color === "pearl") paint.onBeforeCompile = pearl;
     }
-    const glass = new T.MeshPhysicalMaterial({
-      color: "#12203a",
-      transparent: true,
-      opacity: 0.19,
-      depthWrite: false,
-      roughness: 0.076,
-      metalness: 0.075,
-      ior: 1.56,
-      clearcoat: 0.95,
-      clearcoatRoughness: 0.038,
-      iridescence: 0.95,
-      iridescenceIOR: 1.38,
-      iridescenceThicknessRange: [295, 445],
-    });
-    glass.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <opaque_fragment>",
-        `
-        vec3 ray=reflect(-normalize(vViewPosition),normal);
-        vec2 glint = (ray.xy-vec2(-.26,.32))*vec2(3.,9.);
-        vec2 green=(ray.xy-vec2(.21,-.23))*vec2(8.,6.);
-        outgoingLight+=vec3(.47,.65,.92)*exp(-dot(glint,glint))+vec3(.05,.45,.29)*exp(-dot(green,green));
-        #include <opaque_fragment>
-      `,
-      );
-    };
+    const glass = objective(model);
     const print = new T.MeshStandardMaterial({
       color: paint.color.getHSL({ h: 0, s: 0, l: 0 }).l < 0.43 ? "#efefea" : "#232329",
       roughness: 0.42,
@@ -104,11 +80,28 @@ export function CameraModel({
       emissiveIntensity: 0,
       roughness: 0.2,
     });
+    const finishes = new Map<string, T.MeshStandardMaterial>();
+    if (model === "Samsung" && color !== "#202b42") {
+      finishes.set(
+        "ST72 barrel",
+        new T.MeshStandardMaterial({ color: "#c7c8cd", metalness: 0.8, roughness: 0.26 }),
+      );
+      finishes.set(
+        "ST72 lettering",
+        new T.MeshStandardMaterial({ color: "#49484b", roughness: 0.42 }),
+      );
+      if (color === "#ededeb")
+        finishes.set(
+          "Raised silver",
+          new T.MeshStandardMaterial({ color: "#99999b", metalness: 0.45, roughness: 0.28 }),
+        );
+    }
     copy.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
+      o.material = finishes.get(o.material.name) ?? o.material;
       o.castShadow = true;
       o.receiveShadow = true;
-      if (o.material.name === "Multi coat") {
+      if (o.material.name.startsWith("Multi coat")) {
         o.material = glass;
         o.castShadow = false;
       }
@@ -119,7 +112,7 @@ export function CameraModel({
           const brushed = ["Sony", "Casio", "Olympus", "Fujifilm"].includes(model);
           paint.onBeforeCompile = (shader) => {
             shader.uniforms["grainScale"] = {
-              value: brushed ? new T.Vector2(4, 840) : new T.Vector2(460, 460),
+              value: brushed ? new T.Vector2(7, 245) : new T.Vector2(210, 210),
             };
             shader.vertexShader =
               "varying vec3 localPt;\n" +
@@ -133,8 +126,10 @@ export function CameraModel({
                 "#include <roughnessmap_fragment>",
                 `
            #include <roughnessmap_fragment>
-           vec2 cell=floor((localPt.xy+localPt.z*vec2(.72,.42))*grainScale);
+           vec2 uvGrain=(localPt.xy+localPt.z*vec2(.72,.42))*grainScale;
+           vec2 cell=floor(uvGrain);
            float grain=fract(52.982*fract(dot(cell,vec2(.06711,.00583))))-.5;
+           grain*=1.-smoothstep(.7,3.,max(fwidth(uvGrain.x),fwidth(uvGrain.y)));
            roughnessFactor+=grain*.078;
            diffuseColor.rgb*=1.+grain*.054;
           `,
@@ -143,13 +138,17 @@ export function CameraModel({
         }
         o.material = paint;
       }
-      if (o.material.name === "Silkscreen") o.material = print;
+      if (o.material.name.startsWith("Silkscreen")) {
+        o.material = print;
+        o.castShadow = false;
+      }
       if (o.material.name === "Xenon") o.material = bulb;
     });
-    return { copy, lens, bulb, paint, print, glass };
+    return { finishes, copy, lens, bulb, paint, print, glass };
   }, [scene, color, metalness, roughness, model]);
   useEffect(
     () => () => {
+      parts.finishes.forEach((material) => material.dispose());
       parts.glass.dispose();
       parts.paint.dispose();
       parts.print.dispose();
@@ -165,7 +164,9 @@ export function CameraModel({
           ? 0.072
           : ["Casio", "Fujifilm", "Olympus"].includes(model)
             ? 0.103
-            : 0.214;
+            : model === "Sony"
+              ? 0.214
+              : 0.06;
     parts.lens.position.z = T.MathUtils.damp(
       parts.lens.position.z,
       -depth - extension * T.MathUtils.clamp(lensExtend * 2 - 0.6, 0, 1),
@@ -183,7 +184,12 @@ export function CameraModel({
     <group rotation-y={Math.PI} position-z={-depth / 2}>
       <primitive object={parts.copy} />
       <group scale-y={model === "ClearCam" ? 1 : height / 2} position-z={0.001}>
-        <BlenderRear brand={model} scene={lcdScene || "city"} />
+        <BlenderRear
+          print={parts.print}
+          paint={parts.paint}
+          brand={model}
+          scene={lcdScene || "city"}
+        />
       </group>
     </group>
   );

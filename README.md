@@ -1,6 +1,6 @@
 # Digicam
 
-An interactive collection of nine compact cameras from the 2000s and ClearCam, a custom iridescent camera. Drag a camera to turn it, use the front and back controls, or choose a finish. The arrow keys move between exhibits.
+An interactive collection of nine compact cameras from 2004 to 2022 and ClearCam, a custom iridescent camera. Drag a camera to turn it, use the front and back controls, or choose a finish. The arrow keys move between exhibits.
 
 ## Development
 

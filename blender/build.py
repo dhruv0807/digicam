@@ -11,14 +11,14 @@ sc=bpy.context.scene
 # width, height (mm), LCD diagonal, screen centre, pad centre and radius
 specs={
 'Sony':(91,60,2.5,-.53,-.12,1.11,-.31,.317),
-'Nikon':(88,60,1.5,-.681,-.082,.505,-.048,.34),
+'Nikon':(94.5,58.6,2.7,-.465,-.022,1.174,-.261,.284),
 'Fujifilm':(95.7,59,2.5,-.505,-.025,1.096,-.342,.292),
-'Samsung':(106.8,55.5,1.5,-.714,-.169,.909,-.229,.302),
-'Canon':(90.4,64,2.5,-.407,-.168,1.127,-.19,.348),
+'Samsung':(94.4,57.95,3,-.363,-.014,1.288,-.254,.267),
+'Canon':(94.4,54.2,2.7,-.447,.027,1.215,-.209,.281),
 'Olympus':(99,55.5,2.5,-.536,.017,1.036,-.348,.283),
 'Panasonic':(103.3,59.3,3,-.467,.015,1.086,-.251,.293),
 'Casio':(95.2,60.6,2.5,-.536,.016,1.074,-.413,.307),
-'Kodak':(102,65,1.6,.036,-.178,-1.134,-.176,.345),
+'Kodak':(91.5,56.5,2.7,-.467,.003,1.205,-.225,.304),
 'ClearCam':(90,55,2.55,-.45,0,1.024,-.094,.352)}
 def material(name,color,metal,rough):
  m=bpy.data.materials.new(name);m.use_nodes=True
@@ -117,7 +117,11 @@ def dial(x,y,r,marks,m=alloy):
  for j,t in enumerate(marks):
   a=2*pi*j/len(marks);text(x+sin(a)*r*.667,y+cos(a)*r*.667,.108,t,.054,red if not j else ink if m==alloy else white,-a)
  disk(x,y,r*.292,.105,m)
+exec((D/"legends.py").read_text())
+exec((D/"rear_panels.py").read_text())
 def pad(r,style,legend):
+ if brand in panels:return selector(r)
+ if brand in compacts or brand=='Fujifilm':return printed_pad(r)
  m=pearl if brand=='ClearCam' else black if style=='dark' else alloy
  aspect=.78 if brand=='Olympus' else 1
  disk(0,0,r+.017,.024,gap,aspect)
@@ -130,65 +134,54 @@ def pad(r,style,legend):
   px,py=cos(a)*r*.733,sin(a)*r*.733*aspect
   if style=='petal':
    disk(px,py,r*.216,.086,chrome);disk(px,py,r*.186,.091,alloy)
-  arrow(px,py,.097 if style=='petal' else .082,a,white if style=='dark' else ink,r*.088)
+  if brand in ('Sony','Panasonic','Olympus'):
+   marks={'Sony':['flower','flash','timer','T'],'Olympus':['flower','SCENE','flash','timer'],'Panasonic':['flash','ev','timer','flower']}[brand]
+   dist=r+.063 if brand=='Olympus' else r*.715
+   symbol(cos(a)*dist,sin(a)*dist*aspect,.103,marks[j],ink,.033)
+  elif brand=='Casio':
+   if j%2==0:arrow(.364*cos(a),0,.082,a,ink,.033)
+   if j==3:symbol(0,-.381,.085,'bin',blue)
+  else:arrow(px,py,.082,a,ink,r*.088)
  disk(0,0,r*.443,.062,gap,aspect)
  disk(0,0,r*.403,.083,black if style=='dark' else alloy,aspect)
  lines=legend.split('/')
  for i,t in enumerate(lines):text(0,(len(lines)-1-2*i)*.032,.091,t,.044 if len(lines)>1 else .053,white if style=='dark' else ink)
 def controls():
+ if brand in compacts:return compact_controls()
  if brand=='Sony':
-  finder(-1.094,.738,.348);zoom(1.063,.746,.702,.206)
+  finder(-1.121,.782,.425);zoom(1.063,.746,.702,.206)
   button(.748,.443,'',.134);text(.748,.302,.024,'MENU',.055)
-  button(.748,.183,'',.146,.078);button(1.056,-.782,'',.216,.103)
-  text(1.053,-.915,.014,'DEL',.049)
+  button(.748,.183,'',.146,.078);button(.777,-.749,'',.216,.103)
+  symbol(.777,-.89,.014,'bin',ink,.04);symbol(.748,.443,.067,'play',blue,.041)
   for j in range(5):disk(1.421,.456-j*.101,.025,.02,smoke)
- elif brand=='Nikon':
-  rect(-.657,-.316,1.56,1.462,.093,.022,smoke);rect(-.657,-.316,1.526,1.421,.087,.026,alloy);finder(-.922,.789,.56);zoom(1.014,.774,.693,.226)
-  text(.829,.531,.018,'W     T',.062)
-  for j,t in enumerate(['DEL','MENU','>']):button(-1.1+j*.419,-.907,t,.266,.116,height=.068)
-  speaker(.49,-.699,5,5);rect(1.137,-.097,.019,1.39,.008,.012,smoke);text(.501,.385,.02,'+/-',.067)
+
  elif brand=='Fujifilm':
   rect(-.006,-.054,3.14,1.784,.115,.023,black,-.045)
   dial(1.115,.55,.279,['AUTO','M','SP1','SP2','N','A','S','P'])
-  button(.858,.028,'>',.152,m=smoke,height=.068);button(1.338,.028,'F',.158,m=smoke,height=.068)
-  button(.87,-.788,'DISP',.193,.122,smoke,white,.066);button(1.314,-.788,'DEL',.186,.124,smoke,white,.066)
- elif brand=='Samsung':
-  finder(-.11,.524,.273);zoom(.943,.514,.596,.169);dial(-.896,.525,.205,['A','M','SC','P','N','S'],black)
-  for j,t in enumerate(['LCD','+/-','>']):button(.347,.139-j*.243,t,.163,.136)
-  for i in range(6):rect(.634+i*.121,.156,.035,.155,.017,.026,smoke)
- elif brand=='Canon':
-  finder(-.598,.824,.326);text(-1.232,.788,.018,'Canon',.122)
-  speaker(.964,.816,5,5);rect(1.405,.675,.121,.459,.056,.033,black)
-  button(1.405,.801,'>',.136,.173,alloy,None,.075)
-  for j,t in enumerate(['+/-','PRINT']):
-   x=.924+j*.395;button(x,.284,'',.183);text(x,.448,.024,t,.058,blue if j else ink)
-  for j,t in enumerate(['DISP.','MENU']):
-   x=.923+j*.401;button(x,-.663,'',.218);text(x,-.872,.021,t,.076)
+  button(.858,.028,'',.174,m=smoke,height=.068);symbol(.858,.028,.081,'play',led,.058);button(1.338,.028,'F',.158,m=smoke,printmat=white,height=.068)
+  button(.87,-.788,'DISP',.193,.122,smoke,white,.066);button(1.314,-.788,'',.186,.124,smoke,white,.066);symbol(1.314,-.788,.08,'camera',white,.047);text(.87,-.91,.032,'BACK',.043,white)
+
+
  elif brand=='Olympus':
-  rect(1.049,-.009,1.02,1.61,.135,.009,alloy,-.09);zoom(1.119,.662,.587,.139);speaker(.786,.296,5,4)
+  rect(1.049,-.009,1.02,1.61,.135,.009,alloy,-.09);zoom(1.119,.662,.587,.139);speaker(.786,.348,5,5)
   button(.739,.022,'',.126);text(.742,.143,.022,'QUICK',.047)
   dial(1.257,.227,.218,['A','SC','P','M'])
-  text(1.04,-.667,.023,'MENU',.053)
+  text(.742,.085,.023,'VIEW',.039)
  elif brand=='Panasonic':
   rect(-.48,.015,2.18,1.66,.055,.035,black);rect(1.348,.537,.153,.397,.067,.038,smoke);button(1.348,.633,'>',.14,.147,height=.071)
-  for j in range(4):
-   for k in range(3):disk(.84+k*.069,.645-j*.065,.017,.024,alloy)
+  for j in range(5):
+   for k in range(5):disk(.773+k*.069,.689-j*.065,.021,.029,rubber)
   disk(.871,.184,.019,.02,led)
+  text(1.345,.265,.015,'REC',.046,red)
   for x,t in [(.887,'DISPLAY'),(1.277,'Q.MENU')]:
-   button(x,-.693,'',.143);text(x,-.551,.022,t,.039)
+   button(x,-.693,'',.143);text(x,-.551,.022,t,.039,white)
  elif brand=='Casio':
-  zoom(1.088,.729,.691,.151);button(.914,.239,'>',.326,.143);button(1.252,.239,'REC',.318,.143,alloy,red)
+  zoom(1.088,.729,.691,.151);button(.914,.239,'',.326,.143);button(1.252,.239,'',.318,.143);symbol(.914,.239,.059,'play',blue,.055);symbol(1.252,.239,.059,'camera',red,.056)
   for j,t in enumerate(['MENU','BS']):
    y=-.137-j*.475;button(.672,y,'',.171,.088);text(.679,y+.108,.014,t,.049)
+  disk(1.35,-.731,.024,.019,led)
   text(1.085,-.012,.017,'DISP',.059)
- elif brand=='Kodak':
-  rect(.036,-.175,1.614,1.39,.087,.025,alloy);finder(-.552,.716,.39);zoom(1.14,.688,.575,.154)
-  for x,t in [(.024,'10'),(.441,'+/-')]:button(x,.68,t,.122,.182)
-  button(-1.132,.329,'',.156);text(-1.132,.481,.014,'delete')
-  button(-1.133,-.681,'',.176,m=red);text(-1.132,-.832,.024,'share')
-  rect(1.149,.192,.36,.563,.133,.072,alloy)
-  for j,t in enumerate(['menu','review']):
-   y=-.301-j*.406;button(1.142,y,'',.366,.151);text(1.142,y-.154,.02,t)
+
  else:
   zoom(1.024,.664,.696,.203,pearl)
   for j in range(6):disk(.826+.078*j,.396,.019,.024,smoke)
@@ -210,19 +203,25 @@ for num,(brand,(w,h,lcd,x,y,px,py,r)) in enumerate(specs.items()):
  if brand=='Olympus':W=1.72
  if brand=='Panasonic':W=1.94
  if brand=='Casio':W=1.77
- if brand=='Canon':W=1.828
+ if brand in compacts:W=lcd*20.32*3.3/w
+ if brand=="Samsung":W=2.204
  B=W*.75
- bezel=.272 if brand in ['Nikon','Kodak','Fujifilm'] else .185
- controls()
- if brand=='Fujifilm':rect(x,y-.015,W+.288,B+.234,.056,.044,black)
- if brand=='Casio':rect(x,y-.019,W+.289,B+.259,.061,.038,smoke)
- rect(x,y-.02,W+bezel,B+.204,.058,.049,black if brand in ['Panasonic','Fujifilm'] else chrome)
- rect(x,y-.02,W+bezel-.023,B+.183,.046,.055,alloy if brand in ['Sony','Nikon','Kodak'] else black)
- rect(x,y,W+.044,B+.043,.019,.062,screen)
- if brand!='Canon':
-  text(x-(.617 if brand=='Casio' else 0),y-B*.5-.067,.059,{'Casio':'EXILIM','Kodak':'EasyShare CX7430'}.get(brand,brand.upper()),.073,ink if brand in ['Sony','Nikon','Kodak'] else white)
+ bezel=.272 if brand=='Fujifilm' else .185
+ if brand in panels:panel()
+ else:
+  controls()
+  if brand=='Fujifilm':rect(x,y-.015,W+.288,B+.234,.056,.044,black)
+  if brand=='Casio':rect(x,y-.019,W+.289,B+.259,.061,.038,smoke)
+  rect(x,y-.02,W+bezel,B+.204,.058,.049,graphite if brand in compacts else black if brand in ['Panasonic','Fujifilm'] else chrome)
+  rect(x,y-.02,W+bezel-.023,B+.183,.046,.055,alloy if brand=='Sony' else black)
+  rect(x,y,W+.044,B+.043,.019,.062,screen)
+  if brand=='ClearCam':
+   text(x,y-B*.5-.067,.059,'CLEARCAM',.073,white)
+  elif brand not in ('Samsung','Kodak'):
+   name='Exilim' if brand=='Casio' else brand
+   imprint(x-(.58 if brand=='Casio' else 0),y-B*.5-(.053 if brand=='Casio' else .07),.057,name,.066,ink if brand=='Sony' else white)
  fixed=combine(brand+' hardware',list(coll.objects))
- style='petal' if brand in ['Sony','Panasonic'] else 'dark' if brand in ['Samsung','ClearCam'] else 'split' if brand in ['Nikon','Fujifilm'] else 'rocker'
+ style='petal' if brand in ['Sony','Panasonic'] else 'dark' if brand=='ClearCam' else 'rocker'
  pad(r,style,{'Canon':'FUNC./SET','Panasonic':'MENU/SET','Fujifilm':'MENU/OK','Olympus':'OK/MENU','Casio':'SET','Sony':''}.get(brand,'OK'))
  moving=combine(brand+' pad',[o for o in coll.objects if o!=fixed])
  moving.location=(px,py,.023 if brand=='Fujifilm' else 0)

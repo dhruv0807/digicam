@@ -1,4 +1,3 @@
-
 import { useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import "./listening.css";
@@ -52,7 +51,6 @@ export function Listening() {
   const dialog = useRef<HTMLDialogElement>(null);
   const start = useRef(0);
   const [mounted, show] = useState(false);
-
 
   const [data, set] = useState<Collection | null>(null);
   const [tab, select] = useState<keyof Collection>("songs");

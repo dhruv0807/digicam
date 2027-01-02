@@ -1,3 +1,4 @@
+import { CameraName, PrintTitle } from "@/components/PrintTitle";
 import { CameraGuard } from "@/components/CameraGuard";
 import { useExposure } from "@/components/exposure";
 import { PlaybackControls } from "@/components/three/Playback";
@@ -55,6 +56,15 @@ function useReducedMotion() {
   }, []);
   return reduced;
 }
+
+const samsungFinishes = [
+  { name: "Purple", color: "#772b9a" },
+  { name: "Red", color: "#c21b2a" },
+  { name: "White", color: "#ededeb" },
+];
+const variantsFor = (id: string) => (id === "samsung" ? samsungFinishes : COLOR_VARIANTS);
+const originalName = (id: string) =>
+  id === "hero" ? "Pearl" : id === "samsung" ? "Navy" : "Original";
 
 function DigicamPage() {
   const reduced = useReducedMotion();
@@ -159,7 +169,7 @@ function DigicamPage() {
   const fail = useCallback(() => setFailed(true), []);
   const [choices, choose] = useState<Record<string, number>>({});
   const [view, setView] = useState({ id: "", rear: false, pose: 0 });
-  const finish = COLOR_VARIANTS[choices[activeId] ?? -1];
+  const finish = variantsFor(activeId)[choices[activeId] ?? -1];
   function controls(id: string) {
     const selected = choices[id] ?? -1;
     const rear = (view.id === "hero") === (id === "hero") && view.rear;
@@ -174,10 +184,12 @@ function DigicamPage() {
         >
           {[
             {
-              name: id === "hero" ? "Pearl" : "Original",
-              color: "linear-gradient(120deg,#bbf4ff,#fff,#ffb7ba,#aa82ef)",
+              name: originalName(id),
+              color:
+                CAMERAS.find((camera) => camera.id === id)?.body.color ??
+                "linear-gradient(120deg,#bbf4ff,#fff,#ffb7ba,#aa82ef)",
             },
-            ...COLOR_VARIANTS,
+            ...variantsFor(id),
           ].map((v, i) => (
             <button
               key={v.name}
@@ -197,10 +209,7 @@ function DigicamPage() {
           ) : rear && activeId === id ? (
             <PlaybackControls />
           ) : (
-            <span>
-              {COLOR_VARIANTS[selected]?.name ?? (id === "hero" ? "Pearl" : "Original")} · Drag to
-              rotate
-            </span>
+            <span>{variantsFor(id)[selected]?.name ?? originalName(id)} · Drag to rotate</span>
           )}
           <button onClick={() => setView({ id, rear: !rear, pose: view.pose + 1 })}>
             {rear ? "View front" : "View back"} ↻
@@ -419,11 +428,10 @@ function DigicamPage() {
             ClearCam <em>Concept</em>
           </div>
           <div className="cover-type">
-            <p className="font-tech">Pocket cameras / 2000–2010</p>
-            <h1 className="headline">
-              Digital
-              <br />
-              <em>Memories</em>
+            <p className="font-tech">Pocket cameras / 2004–2022</p>
+            <h1 className="headline" aria-label="Digital Memories">
+              <PrintTitle word="Digital" />
+              <PrintTitle word="Memories" />
             </h1>
             <button onClick={() => jump("sony")}>
               Explore the collection <span aria-hidden>↓</span>
@@ -450,10 +458,12 @@ function DigicamPage() {
                 <p className="text-world-dim font-tech text-[0.58rem] tracking-[0.4em] uppercase">
                   {String(i + 1).padStart(2, "0")} — {c.specs[0]!.value} · {hardware[c.brand]!.code}
                 </p>
-                <h2 className="headline text-world">
-                  {c.brand}
-                  <br />
-                  <em>{hardware[c.brand]!.series}</em>
+                <h2
+                  className="headline text-world camera-name"
+                  aria-label={`${c.brand} ${hardware[c.brand]!.series}`}
+                >
+                  <CameraName word={c.brand} />
+                  <CameraName word={hardware[c.brand]!.series} />
                 </h2>
               </div>
               <div className="hidden w-40 shrink-0 lg:block">
@@ -571,7 +581,9 @@ function DigicamPage() {
         >
           <Particles tone="dark" />
           <div className="relative z-10 mt-8">
-            <h2 className="headline text-world text-[clamp(3rem,12vw,9rem)]">Digicam</h2>
+            <h2 className="headline text-world text-[clamp(3rem,12vw,9rem)]" aria-label="Digicam">
+              <PrintTitle word="Digicam" />
+            </h2>
           </div>
           <div className="relative z-10">
             <p className="text-world-dim mx-auto max-w-sm text-sm leading-relaxed">

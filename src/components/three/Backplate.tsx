@@ -500,13 +500,7 @@ export function Backplate({ brand, scene }: { brand: string; scene: string }) {
           y={-size * 0.375 - 0.039}
           z={0.074}
           label={
-            brand === "Casio"
-              ? "EXILIM"
-              : brand === "Canon"
-                ? ""
-                : brand === "Kodak"
-                  ? "EasyShare CX7430"
-                  : brand.toUpperCase()
+            brand === "Casio" ? "Exilim" : brand === "Canon" ? "" : brand === "Samsung" ? "" : brand
           }
           w={brand === "Kodak" ? 0.77 : 0.476}
           h={0.084}
